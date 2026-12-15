@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Exports\PermissionsExport;
 use App\Models\Permission;
+use App\Services\AuditLogger;
+use App\Support\GobioRoles;
+use App\Support\GobioTable;
+use App\Support\QuerySearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,45 +17,59 @@ use Yajra\DataTables\Facades\DataTables;
 
 class PermissionController extends Controller
 {
-    public function index(Request $request)
-    {
-        if ($request->ajax()) {
-            $permissions = Permission::select('permissions.*');
-            
-            return DataTables::of($permissions)
-                ->addColumn('actions', function ($permission) {
-                    $actions = '';
-                    
-                    if (auth()->user()->hasPermission('show-permissions')) {
-                        $actions .= '<a href="' . route('permissions.show', $permission) . '" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
-                    }
-                    
-                    if (auth()->user()->hasPermission('edit-permissions')) {
-                        $actions .= '<a href="' . route('permissions.edit', $permission) . '" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
-                    }
-                    
-                    if (auth()->user()->hasPermission('delete-permissions')) {
-                        $actions .= '<form action="' . route('permissions.destroy', $permission) . '" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
-                            ' . csrf_field() . method_field('DELETE') . '
-                            <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
-                        </form>';
-                    }
-                    
-                    return $actions ?: '-';
-                })
-                ->editColumn('created_at', function ($permission) {
-                    return $permission->created_at->format('M d, Y');
-                })
-                ->rawColumns(['actions'])
-                ->make(true);
-        }
+    public function __construct(private AuditLogger $audit) {}
 
+    public function index(): View
+    {
         return view('permissions.index');
+    }
+
+    public function data(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        $query = Permission::query()->select('permissions.*')->withCount('roles');
+
+        return DataTables::eloquent($query)
+            ->filter(function ($query) use ($request): void {
+                $like = QuerySearch::like((string) $request->input('search.value'));
+
+                if ($like === null) {
+                    return;
+                }
+
+                $query->where('permissions.name', 'like', $like);
+            }, true)
+            ->addColumn('actions', function (Permission $permission) use ($actor): string {
+                $buttons = [];
+
+                if ($actor->hasPermission('show-permissions')) {
+                    $buttons[] = ['type' => 'link', 'label' => 'Lihat', 'url' => route('permissions.show', $permission)];
+                }
+
+                if ($actor->hasPermission('edit-permissions')) {
+                    $buttons[] = ['type' => 'link', 'label' => 'Edit', 'url' => route('permissions.edit', $permission)];
+                }
+
+                if ($actor->hasPermission('delete-permissions')) {
+                    $buttons[] = [
+                        'type' => 'form',
+                        'label' => 'Hapus',
+                        'url' => route('permissions.destroy', $permission),
+                        'method' => 'DELETE',
+                        'confirm' => 'Hapus permission ini?',
+                        'class' => 'dt-btn dt-btn-danger',
+                    ];
+                }
+
+                return GobioTable::actions($buttons);
+            })
+            ->rawColumns(['actions'])
+            ->toJson();
     }
 
     public function export()
     {
-        return Excel::download(new PermissionsExport, 'permissions-' . date('Y-m-d') . '.xlsx');
+        return Excel::download(new PermissionsExport, 'permissions-'.date('Y-m-d').'.xlsx');
     }
 
     public function create(): View
@@ -65,15 +83,23 @@ class PermissionController extends Controller
             'name' => ['required', 'string', 'max:255', 'unique:permissions,name'],
         ]);
 
-        Permission::create($validated);
+        $permission = Permission::query()->create($validated);
+        $this->audit->log($request->user(), 'Tambah permission', Permission::class, $permission->id, null, $permission->name, null, $request);
 
-        return to_route('permissions.index')->with('status', 'Permission created successfully.');
+        return to_route('permissions.index')->with('status', 'Permission ditambahkan.');
     }
 
     public function show(Permission $permission): View
     {
         $permission->load('roles');
-        
+
+        if (GobioRoles::isHiddenFrom(request()->user(), GobioRoles::SUPER_ADMIN)) {
+            $permission->setRelation(
+                'roles',
+                $permission->roles->reject(fn ($role) => $role->name === GobioRoles::SUPER_ADMIN)->values(),
+            );
+        }
+
         return view('permissions.show', compact('permission'));
     }
 
@@ -88,15 +114,18 @@ class PermissionController extends Controller
             'name' => ['required', 'string', 'max:255', 'unique:permissions,name,'.$permission->id],
         ]);
 
+        $before = $permission->name;
         $permission->update($validated);
+        $this->audit->log($request->user(), 'Ubah permission', Permission::class, $permission->id, $before, $permission->name, null, $request);
 
-        return to_route('permissions.index')->with('status', 'Permission updated successfully.');
+        return to_route('permissions.index')->with('status', 'Permission diperbarui.');
     }
 
     public function destroy(Permission $permission): RedirectResponse
     {
+        $this->audit->log($request->user(), 'Hapus permission', Permission::class, $permission->id, $permission->name, 'dihapus', null, $request);
         $permission->delete();
 
-        return to_route('permissions.index')->with('status', 'Permission deleted successfully.');
+        return to_route('permissions.index')->with('status', 'Permission dihapus.');
     }
 }

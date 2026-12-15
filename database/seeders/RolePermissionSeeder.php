@@ -5,92 +5,89 @@ namespace Database\Seeders;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AccountProvisioner;
+use App\Support\GobioRoles;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class RolePermissionSeeder extends Seeder
 {
     public function run(): void
     {
-        $permissions = [
-            'view-users',
-            'show-users',
-            'create-users',
-            'edit-users',
-            'download-users',
-            'delete-users',
-            'view-roles',
-            'show-roles',
-            'create-roles',
-            'edit-roles',
-            'download-roles',
-            'delete-roles',
-            'view-permissions',
-            'show-permissions',
-            'create-permissions',
-            'edit-permissions',
-            'download-permissions',
-            'delete-permissions',
+        $legacy = [
+            'view-users', 'show-users', 'create-users', 'edit-users', 'download-users', 'delete-users',
+            'view-roles', 'show-roles', 'create-roles', 'edit-roles', 'download-roles', 'delete-roles',
+            'view-permissions', 'show-permissions', 'create-permissions', 'edit-permissions', 'download-permissions', 'delete-permissions',
         ];
 
-        foreach ($permissions as $permissionName) {
-            Permission::firstOrCreate(['name' => $permissionName]);
+        $gobio = [
+            'manage-mayar',
+            'manage-mail',
+            'manage-settings',
+            'manage-finance',
+            'manage-editorial',
+            'manage-content',
+            'manage-users',
+        ];
+
+        foreach ([...$legacy, ...$gobio] as $name) {
+            Permission::query()->firstOrCreate(['name' => $name]);
         }
 
-        $superAdminRole = Role::firstOrCreate(['name' => 'super-admin']);
-        $adminRole = Role::firstOrCreate(['name' => 'admin']);
-        $editorRole = Role::firstOrCreate(['name' => 'editor']);
-        $userRole = Role::firstOrCreate(['name' => 'user']);
+        $roles = [
+            GobioRoles::SUPER_ADMIN => Permission::query()->pluck('id'),
+            GobioRoles::OWNER => Permission::query()->whereIn('name', [
+                'manage-settings', 'manage-finance', 'manage-editorial', 'manage-content', 'manage-users',
+                ...$legacy,
+            ])->pluck('id'),
+            GobioRoles::ADMIN => Permission::query()->whereIn('name', [
+                'manage-finance', 'manage-users', 'manage-content',
+            ])->pluck('id'),
+            GobioRoles::EDITOR => Permission::query()->whereIn('name', [
+                'manage-editorial', 'manage-content',
+            ])->pluck('id'),
+            GobioRoles::UMUM => collect(),
+        ];
 
-        $superAdminRole->permissions()->sync(Permission::all());
-        $adminRole->permissions()->sync(Permission::all());
+        $roleModels = [];
 
-        $editorRole->permissions()->sync(
-            Permission::whereIn('name', [
-                'view-users', 'show-users',
-                'view-roles', 'show-roles',
-                'view-permissions', 'show-permissions'
-            ])->pluck('id')
-        );
+        foreach ($roles as $name => $permissionIds) {
+            $role = Role::query()->firstOrCreate(['name' => $name]);
+            $role->permissions()->sync($permissionIds);
+            $roleModels[$name] = $role;
+        }
 
-        $superAdmin = User::firstOrCreate(
-            ['email' => 'superadmin@example.com'],
+        $this->account('Supar Mingaya', 'suparmingaya@gobio.id', GobioRoles::SUPER_ADMIN, $roleModels, 'superadmin@gobio.test');
+        $this->account('Edwin', 'edwin@gobio.id', GobioRoles::OWNER, $roleModels);
+        $this->account('Owner GOBIO', 'owner@gobio.id', GobioRoles::OWNER, $roleModels, 'owner@gobio.test');
+        $this->account('Admin GOBIO', 'admin@gobio.id', GobioRoles::ADMIN, $roleModels, 'admin@gobio.test');
+        $this->account('Editor GOBIO', 'editor@gobio.id', GobioRoles::EDITOR, $roleModels, 'editor@gobio.test');
+        $this->account('Pembaca GOBIO', 'pembaca@gobio.id', GobioRoles::UMUM, $roleModels, 'pembaca@gobio.test');
+    }
+
+    /**
+     * @param  array<string, Role>  $roleModels
+     */
+    private function account(string $name, string $email, string $role, array $roleModels, ?string $previousEmail = null): void
+    {
+        if ($previousEmail !== null) {
+            User::query()->where('email', $previousEmail)->update(['email' => $email]);
+        }
+
+        $user = User::query()->firstOrCreate(
+            ['email' => $email],
             [
-                'name' => 'Super Admin',
-                'password' => Hash::make('password'),
-            ]
+                'name' => $name,
+                'password' => 'password',
+                'email_verified_at' => now(),
+            ],
         );
 
-        $superAdmin->roles()->sync([$superAdminRole->id]);
+        if ($user->name !== $name) {
+            $user->name = $name;
+            $user->save();
+        }
 
-        $admin = User::firstOrCreate(
-            ['email' => 'admin@example.com'],
-            [
-                'name' => 'Admin User',
-                'password' => Hash::make('password'),
-            ]
-        );
-
-        $admin->roles()->sync([$adminRole->id]);
-
-        $editor = User::firstOrCreate(
-            ['email' => 'editor@example.com'],
-            [
-                'name' => 'Editor User',
-                'password' => Hash::make('password'),
-            ]
-        );
-
-        $editor->roles()->sync([$editorRole->id]);
-
-        $user = User::firstOrCreate(
-            ['email' => 'user@example.com'],
-            [
-                'name' => 'Regular User',
-                'password' => Hash::make('password'),
-            ]
-        );
-
-        $user->roles()->sync([$userRole->id]);
+        app(AccountProvisioner::class)->provision($user);
+        $user->roles()->sync([$roleModels[$role]->id]);
     }
 }

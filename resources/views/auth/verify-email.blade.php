@@ -1,38 +1,24 @@
-<x-layouts.auth :title="__('Verify Email')">
-    <!-- Verify Email Card -->
-    <div
-        class="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div class="p-6">
-            <div class="text-center mb-6">
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">{{ __('Verify Your Email Address') }}
-                </h1>
-                <p class="text-gray-600 dark:text-gray-400 mt-1">
-                    {{ __('Before proceeding, please check your email for a verification link.') }}<br>
-                    {{ __('If you did not receive the email, you can request another below.') }}
-                </p>
-            </div>
+@extends('layouts.public')
 
-            @if (session('status') === 'verification-link-sent')
-                <div class="mb-4 font-medium text-sm text-green-600 dark:text-green-400">
-                    {{ __('A new verification link has been sent to your email address.') }}
-                </div>
-            @endif
+@section('content')
+<main class="min-h-[70vh] grid place-items-center px-4 py-12">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-ink-100 p-8">
+        <h1 class="font-display text-3xl font-semibold">Aktifkan email</h1>
+        <p class="text-sm text-ink-500 mt-2">Kami sudah mengirim tautan aktivasi ke <strong class="text-ink-800">{{ auth()->user()->email }}</strong>. Buka kotak masuk, lalu klik tautan itu sebelum memakai GOBIO.</p>
 
-            <form method="POST" action="{{ route('verification.store') }}">
-                @csrf
-                <x-button type="primary" buttonType="submit" class="w-full">
-                    {{ __('Resend Verification Email') }}
-                </x-button>
-            </form>
+        @if (session('status') === 'verification-link-sent')
+            <div class="mt-4 text-sm bg-ink-900 text-white px-4 py-2 rounded-full inline-block">Tautan baru sudah dikirim.</div>
+        @endif
 
-            <div class="text-center mt-6">
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="text-blue-600 dark:text-blue-400 hover:underline font-medium">
-                        {{ __('Log out') }}
-                    </button>
-                </form>
-            </div>
-        </div>
+        <form method="POST" action="{{ route('verification.store') }}" class="mt-6">
+            @csrf
+            <button class="w-full bg-ink-900 text-white rounded-lg py-2.5 text-sm font-semibold">Kirim ulang tautan aktivasi</button>
+        </form>
+
+        <form method="POST" action="{{ route('logout') }}" class="mt-4 text-center">
+            @csrf
+            <button class="text-sm font-semibold text-red-600">Keluar</button>
+        </form>
     </div>
-</x-layouts.auth>
+</main>
+@endsection

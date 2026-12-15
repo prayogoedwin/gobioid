@@ -3,6 +3,8 @@
 /public/build
 /public/hot
 /public/storage
+/public/covers/*
+!/public/covers/.gitkeep
 /storage/*.key
 /storage/pail
 /vendor
@@ -11,6 +13,7 @@
 .env.production
 .phpactor.json
 .phpunit.result.cache
+/storage/junit.xml
 Homestead.json
 Homestead.yaml
 npm-debug.log

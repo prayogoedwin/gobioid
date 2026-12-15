@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\AuditLogger;
+use App\Support\AuthRedirect;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,15 +39,41 @@ class LoginController extends Controller
             ]);
         }
 
+        if (Auth::user()?->is_suspended) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun ini ditangguhkan.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey($request));
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        $user = Auth::user();
+
+        if ($user === null) {
+            return redirect()->route('home');
+        }
+
+        app(AuditLogger::class)->log($user, 'Login', User::class, $user->id, null, $user->email, null, $request);
+
+        if (! $user->hasVerifiedEmail()) {
+            return redirect()->route('verification.notice');
+        }
+
+        return redirect()->intended(AuthRedirect::afterLogin($user));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user instanceof User) {
+            app(AuditLogger::class)->log($user, 'Logout', User::class, $user->id, null, $user->email, null, $request);
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();

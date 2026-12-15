@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -18,6 +21,8 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register(): void
     {
+        Notification::fake();
+
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -26,6 +31,24 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('verification.notice', absolute: false));
+        $this->assertFalse(auth()->user()->isWriter());
+        $this->assertFalse(auth()->user()->hasVerifiedEmail());
+
+        Notification::assertSentTo(User::query()->where('email', 'test@example.com')->first(), VerifyEmail::class);
+    }
+
+    public function test_registration_cannot_self_promote_to_writer(): void
+    {
+        $this->post('/register', [
+            'name' => 'Penulis Baru',
+            'email' => 'penulis@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'as' => 'penulis',
+        ]);
+
+        $this->assertAuthenticated();
+        $this->assertFalse(auth()->user()->fresh()->isWriter());
     }
 }

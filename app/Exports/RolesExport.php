@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Role;
+use App\Support\GobioRoles;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
@@ -11,7 +12,13 @@ class RolesExport implements FromCollection, WithHeadings, WithMapping
 {
     public function collection()
     {
-        return Role::withCount('users', 'permissions')->get();
+        $query = Role::query()->withCount('users', 'permissions');
+
+        if (auth()->user() && GobioRoles::isHiddenFrom(auth()->user(), GobioRoles::SUPER_ADMIN)) {
+            $query->where('name', '!=', GobioRoles::SUPER_ADMIN);
+        }
+
+        return $query->get();
     }
 
     public function headings(): array

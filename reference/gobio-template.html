@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOBIO Story — Prototipe MVP</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: { extend: {
+    colors: {
+      ink: { 50:'#F3F5F9',100:'#E4E8F0',200:'#C6CEDD',300:'#9AA6BF',400:'#6B7A99',500:'#4A5878',600:'#36435F',700:'#28334B',800:'#1B2436',900:'#111827' },
+      gold:{ 50:'#FCF7EC',100:'#F7EACC',200:'#EFD397',300:'#E4B85F',400:'#D69E36',500:'#B98224',600:'#94661C',700:'#704D17' },
+      paper:'#FAF7F1'
+    },
+    fontFamily: { display:['Fraunces','serif'], sans:['Inter','sans-serif'], read:['Lora','serif'] }
+  }}
+}
+</script>
+<style>
+  [x-cloak]{display:none!important}
+  body{font-family:Inter,sans-serif}
+  .scroll-x{scrollbar-width:none}.scroll-x::-webkit-scrollbar{display:none}
+  .cover{position:relative;overflow:hidden}
+  .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.18) 0,rgba(0,0,0,0) 8%,rgba(255,255,255,.06) 9%,rgba(0,0,0,0) 12%)}
+  .fade-lock{-webkit-mask-image:linear-gradient(#000 30%,transparent);mask-image:linear-gradient(#000 30%,transparent)}
+</style>
+</head>
+<body class="bg-paper text-ink-800 antialiased" x-data="app()" x-cloak>
+
+<!-- ============ PROTOTYPE SWITCHER ============ -->
+<div class="sticky top-0 z-50 bg-ink-900 text-ink-100 text-xs">
+  <div class="max-w-7xl mx-auto px-3 py-2 flex flex-wrap items-center gap-2">
+    <span class="font-semibold tracking-wider text-gold-300">PROTOTIPE</span>
+    <div class="flex bg-ink-800 rounded-lg p-0.5">
+      <button @click="setArea('public')" :class="area==='public'?'bg-gold-400 text-ink-900':'hover:text-white'" class="px-3 py-1 rounded-md font-medium">Website Publik</button>
+      <button @click="setArea('author')" :class="area==='author'?'bg-gold-400 text-ink-900':'hover:text-white'" class="px-3 py-1 rounded-md font-medium">Author Dashboard</button>
+      <button @click="setArea('admin')" :class="area==='admin'?'bg-gold-400 text-ink-900':'hover:text-white'" class="px-3 py-1 rounded-md font-medium">Admin Dashboard</button>
+    </div>
+    <template x-if="area==='admin'">
+      <label class="flex items-center gap-1.5">Role:
+        <select x-model="adminRole" @change="checkAdminPage()" class="bg-ink-800 border border-ink-600 rounded px-2 py-1">
+          <option value="super">Super Admin</option><option value="editor">Editor</option><option value="finance">Admin Keuangan</option>
+        </select>
+      </label>
+    </template>
+    <template x-if="area==='public'">
+      <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" x-model="loggedIn" class="accent-yellow-500"> Pembaca login</label>
+    </template>
+    <span class="ml-auto hidden md:inline text-ink-300">Data bersama: deposit di publik → approve di admin → saldo bertambah</span>
+  </div>
+</div>
+
+<!-- =================================================================== -->
+<!-- ========================= WEBSITE PUBLIK =========================== -->
+<!-- =================================================================== -->
+<template x-if="area==='public'">
+<div class="pb-20 md:pb-0">
+  <header class="bg-paper/95 backdrop-blur border-b border-ink-100 sticky top-[34px] z-40">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center gap-6">
+      <a href="#" @click.prevent="go('home')" class="flex items-baseline gap-1.5 shrink-0">
+        <span class="font-display text-2xl font-bold text-ink-900">GOBIO</span><span class="text-[10px] font-semibold tracking-[.2em] text-gold-600">STORY</span>
+      </a>
+      <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-ink-600">
+        <a href="#" @click.prevent="go('home')" :class="page==='home'&&'text-ink-900'">Beranda</a>
+        <a href="#" @click.prevent="go('explore')" :class="page==='explore'&&'text-ink-900'">Jelajah</a>
+        <a href="#" @click.prevent="filterCat='';go('explore')">Kategori</a>
+        <a href="#" @click.prevent="go('channel',{ch:1})">Kanal</a>
+      </nav>
+      <div class="flex-1 hidden md:block max-w-sm">
+        <div class="relative"><span class="absolute left-3 top-2.5 text-ink-400" x-html="ic('search','w-4 h-4')"></span>
+          <input x-model="q" @keydown.enter="go('explore')" placeholder="Cari judul, penulis, kata kunci…" class="w-full bg-white border border-ink-100 rounded-full pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-300"></div>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <template x-if="loggedIn">
+          <div class="flex items-center gap-2">
+            <button @click="go('wallet')" class="hidden sm:flex items-center gap-1.5 bg-gold-50 border border-gold-200 text-gold-700 rounded-full px-3 py-1.5 text-sm font-semibold"><span x-html="ic('wallet','w-4 h-4')"></span><span x-text="rp(balance)"></span></button>
+            <button @click="go('library')" class="hidden md:inline text-sm font-medium px-3 py-1.5 hover:bg-ink-50 rounded-full">Pustaka</button>
+            <div class="relative" x-data="{o:false}">
+              <button @click="o=!o" class="w-9 h-9 rounded-full bg-ink-800 text-white font-semibold text-sm">NP</button>
+              <div x-show="o" @click.outside="o=false" class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-ink-100 py-1 text-sm">
+                <div class="px-4 py-2 border-b border-ink-50"><div class="font-semibold" x-text="user.name"></div><div class="text-xs text-ink-400" x-text="user.email"></div></div>
+                <a href="#" @click.prevent="o=false;go('wallet')" class="block px-4 py-2 hover:bg-ink-50">Wallet & Deposit</a>
+                <a href="#" @click.prevent="o=false;go('library')" class="block px-4 py-2 hover:bg-ink-50">Pustaka Saya</a>
+                <a href="#" @click.prevent="o=false;libTab='history';go('library')" class="block px-4 py-2 hover:bg-ink-50">Riwayat Transaksi</a>
+                <a href="#" @click.prevent="o=false;setArea('author')" class="block px-4 py-2 hover:bg-ink-50">Dashboard Penulis</a>
+                <a href="#" @click.prevent="o=false;loggedIn=false;go('home')" class="block px-4 py-2 hover:bg-ink-50 text-red-600">Keluar</a>
+              </div>
+            </div>
+          </div>
+        </template>
+        <template x-if="!loggedIn">
+          <div class="flex gap-2"><button @click="authMode='login';go('auth')" class="text-sm font-medium px-4 py-2">Masuk</button><button @click="authMode='register';go('auth')" class="text-sm font-semibold px-4 py-2 rounded-full bg-ink-900 text-white">Daftar</button></div>
+        </template>
+      </div>
+    </div>
+  </header>
+
+  <!-- ---------- HOME ---------- -->
+  <main x-show="page==='home'">
+    <section class="max-w-7xl mx-auto px-4 pt-10 pb-8 grid lg:grid-cols-5 gap-8 items-center">
+      <div class="lg:col-span-2">
+        <p class="text-xs font-semibold tracking-[.2em] text-gold-600 mb-3">PRESTASI · TELADAN · MOTIVASI</p>
+        <h1 class="font-display text-4xl md:text-5xl font-semibold leading-[1.1] text-ink-900">Kisah nyata, ditulis berseri. Dibaca bab demi bab.</h1>
+        <p class="mt-4 text-ink-500 leading-relaxed">Biografi, memoar, dan perjalanan hidup dari penulis nonfiksi Indonesia. Baca episode gratis, berlangganan kanal favorit, atau miliki serial selamanya.</p>
+        <div class="mt-6 flex gap-3"><button @click="go('explore')" class="bg-ink-900 text-white px-5 py-3 rounded-full text-sm font-semibold">Mulai Menjelajah</button><button @click="setArea('author')" class="border border-ink-200 px-5 py-3 rounded-full text-sm font-semibold">Jadi Penulis</button></div>
+      </div>
+      <div class="lg:col-span-3">
+        <div class="relative rounded-2xl overflow-hidden bg-ink-900 text-white p-6 md:p-8 grid md:grid-cols-[180px_1fr] gap-6 items-center">
+          <div class="cover w-40 md:w-full aspect-[2/3] rounded-md shadow-2xl" :style="coverStyle(stories[0])"><div class="absolute inset-0 p-4 flex flex-col justify-between"><span class="text-[9px] tracking-[.25em] opacity-80">GOBIO STORY</span><span class="font-display text-xl leading-tight" x-text="stories[0].title"></span><span class="text-[11px] opacity-80" x-text="chOf(stories[0]).author"></span></div></div>
+          <div>
+            <span class="text-[11px] font-semibold bg-gold-400 text-ink-900 px-2 py-0.5 rounded">CERITA PILIHAN</span>
+            <h2 class="font-display text-3xl mt-3" x-text="stories[0].title"></h2>
+            <p class="text-ink-200 text-sm mt-3 leading-relaxed" x-text="stories[0].synopsis"></p>
+            <div class="flex items-center gap-4 mt-4 text-xs text-ink-300"><span x-text="stories[0].eps+' episode'"></span><span x-text="stories[0].reads+' pembaca'"></span><span x-text="stories[0].category"></span></div>
+            <button @click="go('story',{st:stories[0].id})" class="mt-5 bg-white text-ink-900 px-4 py-2 rounded-full text-sm font-semibold">Baca Episode 1 Gratis</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="max-w-7xl mx-auto px-4 py-6">
+      <div class="flex gap-2 overflow-x-auto scroll-x">
+        <template x-for="c in categories"><button @click="filterCat=c;go('explore')" class="shrink-0 px-4 py-2 rounded-full bg-white border border-ink-100 text-sm hover:border-gold-300" x-text="c"></button></template>
+      </div>
+    </section>
+
+    <template x-for="sec in [{t:'Terbaru',list:[...stories].reverse().slice(0,5)},{t:'Populer Minggu Ini',list:[...stories].sort((a,b)=>b.readsN-a.readsN).slice(0,5)}]">
+      <section class="max-w-7xl mx-auto px-4 py-6">
+        <div class="flex items-end justify-between mb-4"><h3 class="font-display text-2xl font-semibold" x-text="sec.t"></h3><a href="#" @click.prevent="go('explore')" class="text-sm text-gold-600 font-medium">Lihat semua →</a></div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+          <template x-for="s in sec.list"><div x-html="storyCard(s)" @click="go('story',{st:s.id})" class="cursor-pointer"></div></template>
+        </div>
+      </section>
+    </template>
+
+    <section class="max-w-7xl mx-auto px-4 py-8">
+      <h3 class="font-display text-2xl font-semibold mb-4">Penulis Pilihan</h3>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <template x-for="c in channels.slice(0,4)">
+          <div @click="go('channel',{ch:c.id})" class="cursor-pointer bg-white rounded-xl border border-ink-100 p-5 hover:shadow-md transition">
+            <div class="flex items-center gap-3"><div class="w-12 h-12 rounded-full grid place-items-center text-white font-semibold" :style="'background:'+c.color" x-text="initials(c.author)"></div><div><div class="font-semibold" x-text="c.author"></div><div class="text-xs text-ink-400" x-text="'Kanal '+c.name"></div></div></div>
+            <p class="text-sm text-ink-500 mt-3 line-clamp-2" x-text="c.bio"></p>
+            <div class="text-xs text-ink-400 mt-3" x-text="c.subs+' pelanggan · '+storiesOf(c.id).length+' serial'"></div>
+          </div>
+        </template>
+      </div>
+    </section>
+    <div x-html="footerHtml()"></div>
+  </main>
+
+  <!-- ---------- EXPLORE ---------- -->
+  <main x-show="page==='explore'" class="max-w-7xl mx-auto px-4 py-8">
+    <h1 class="font-display text-3xl font-semibold">Jelajah Cerita</h1>
+    <div class="mt-5 grid md:grid-cols-[1fr_auto_auto] gap-3">
+      <input x-model="q" placeholder="Cari judul, penulis, kata kunci…" class="bg-white border border-ink-100 rounded-lg px-4 py-2.5 text-sm">
+      <select x-model="filterCat" class="bg-white border border-ink-100 rounded-lg px-3 py-2.5 text-sm"><option value="">Semua kategori</option><template x-for="c in categories"><option x-text="c"></option></template></select>
+      <select x-model="filterAccess" class="bg-white border border-ink-100 rounded-lg px-3 py-2.5 text-sm"><option value="">Semua akses</option><option value="free">Gratis</option><option value="premium">Premium</option></select>
+    </div>
+    <p class="text-sm text-ink-400 mt-4" x-text="filtered.length+' serial ditemukan'"></p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5 mt-4">
+      <template x-for="s in filtered"><div x-html="storyCard(s)" @click="go('story',{st:s.id})" class="cursor-pointer"></div></template>
+    </div>
+  </main>
+
+  <!-- ---------- CHANNEL ---------- -->
+  <template x-if="page==='channel'">
+  <main>
+    <div class="h-40 md:h-52" :style="'background:linear-gradient(120deg,'+ch.color+',#111827)'"></div>
+    <div class="max-w-6xl mx-auto px-4 -mt-14">
+      <div class="bg-white rounded-2xl border border-ink-100 p-6 md:flex gap-6 items-start">
+        <div class="w-24 h-24 rounded-full border-4 border-white grid place-items-center text-white text-2xl font-semibold shrink-0 -mt-14 md:mt-0" :style="'background:'+ch.color" x-text="initials(ch.author)"></div>
+        <div class="flex-1 mt-3 md:mt-0">
+          <p class="text-xs text-gold-600 font-semibold tracking-wider">KANAL</p>
+          <h1 class="font-display text-3xl font-semibold" x-text="ch.name"></h1>
+          <p class="text-sm text-ink-500">oleh <b x-text="ch.author"></b> · <span x-text="ch.subs+' pelanggan'"></span></p>
+          <p class="text-ink-600 mt-3 max-w-2xl leading-relaxed" x-text="ch.bio"></p>
+        </div>
+        <div class="mt-4 md:mt-0 md:w-64 bg-paper rounded-xl p-4 border border-ink-100">
+          <template x-if="subActive(ch.id)"><div><div class="flex items-center gap-2 text-green-700 font-semibold text-sm"><span x-html="ic('check','w-4 h-4')"></span>Berlangganan aktif</div><p class="text-xs text-ink-500 mt-1" x-text="'Berlaku sampai '+subOf(ch.id).end"></p><button @click="openCheckout('sub',null,ch)" class="mt-3 w-full border border-ink-200 rounded-lg py-2 text-sm font-semibold">Perpanjang 30 hari</button></div></template>
+          <template x-if="!subActive(ch.id)"><div><div class="text-sm text-ink-500">Langganan kanal</div><div class="font-display text-2xl font-semibold" x-text="rp(cfg.subPrice)"></div><div class="text-xs text-ink-400">per 30 hari · semua serial premium di kanal ini</div><button @click="openCheckout('sub',null,ch)" class="mt-3 w-full bg-gold-400 hover:bg-gold-300 text-ink-900 rounded-lg py-2 text-sm font-semibold">Berlangganan</button></div></template>
+        </div>
+      </div>
+      <h3 class="font-display text-2xl font-semibold mt-10 mb-4">Serial di kanal ini</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5 pb-12">
+        <template x-for="s in storiesOf(ch.id)"><div x-html="storyCard(s)" @click="go('story',{st:s.id})" class="cursor-pointer"></div></template>
+      </div>
+    </div>
+  </main>
+  </template>
+
+  <!-- ---------- STORY ---------- -->
+  <template x-if="page==='story'">
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <div class="grid md:grid-cols-[240px_1fr] gap-8">
+      <div class="cover w-48 md:w-full aspect-[2/3] rounded-lg shadow-xl mx-auto" :style="coverStyle(st)"><div class="absolute inset-0 p-5 flex flex-col justify-between text-white"><span class="text-[9px] tracking-[.25em] opacity-80">GOBIO STORY</span><span class="font-display text-2xl leading-tight" x-text="st.title"></span><span class="text-xs opacity-80" x-text="chOf(st).author"></span></div></div>
+      <div>
+        <div class="flex flex-wrap gap-2 text-xs"><span class="bg-ink-50 px-2 py-1 rounded" x-text="st.category"></span><span x-show="st.price===0" class="bg-green-50 text-green-700 px-2 py-1 rounded font-semibold">GRATIS</span><span x-show="st.price>0" class="bg-gold-50 text-gold-700 px-2 py-1 rounded font-semibold">PREMIUM</span><span x-show="st.price>0&&hasAccess(st)" class="bg-green-50 text-green-700 px-2 py-1 rounded font-semibold" x-text="accessLabel(st)"></span></div>
+        <h1 class="font-display text-4xl font-semibold mt-3" x-text="st.title"></h1>
+        <p class="text-sm text-ink-500 mt-1">oleh <a href="#" @click.prevent="go('channel',{ch:st.ch})" class="font-semibold text-ink-800 underline decoration-gold-300" x-text="chOf(st).author"></a> · kanal <span x-text="chOf(st).name"></span></p>
+        <p class="text-ink-600 mt-4 leading-relaxed max-w-2xl" x-text="st.synopsis"></p>
+        <div class="flex gap-6 mt-4 text-sm text-ink-500"><span><b class="text-ink-800" x-text="st.eps"></b> episode</span><span><b class="text-ink-800" x-text="st.freeEps"></b> gratis</span><span><b class="text-ink-800" x-text="st.reads"></b> pembaca</span></div>
+        <div class="flex gap-3 mt-5">
+          <button @click="openRead(st, (progress[st.id]||1))" class="bg-ink-900 text-white px-5 py-2.5 rounded-full text-sm font-semibold" x-text="progress[st.id]?'Lanjutkan Ep. '+progress[st.id]:'Baca Episode 1'"></button>
+          <button @click="toggleBookmark(st.id)" class="border border-ink-200 px-4 py-2.5 rounded-full text-sm font-semibold flex items-center gap-1.5"><span x-html="ic('bookmark','w-4 h-4')"></span><span x-text="bookmarks.includes(st.id)?'Tersimpan':'Simpan'"></span></button>
+        </div>
+
+        <template x-if="st.price>0 && !hasAccess(st)">
+          <div class="grid sm:grid-cols-2 gap-3 mt-6 max-w-2xl">
+            <div class="bg-white rounded-xl border border-ink-100 p-4"><div class="text-xs text-ink-400 font-semibold">LANGGANAN KANAL</div><div class="font-display text-2xl font-semibold mt-1" x-text="rp(cfg.subPrice)"></div><div class="text-xs text-ink-500">30 hari · semua serial premium <span x-text="chOf(st).name"></span></div><button @click="openCheckout('sub',null,chOf(st))" class="mt-3 w-full bg-gold-400 text-ink-900 rounded-lg py-2 text-sm font-semibold">Berlangganan</button></div>
+            <div class="bg-white rounded-xl border border-ink-100 p-4"><div class="text-xs text-ink-400 font-semibold">BELI SERIAL INI</div><div class="font-display text-2xl font-semibold mt-1" x-text="rp(st.price)"></div><div class="text-xs text-ink-500">Akses permanen ke <span x-text="st.eps"></span> episode</div><button @click="openCheckout('buy',st,null)" class="mt-3 w-full bg-ink-900 text-white rounded-lg py-2 text-sm font-semibold">Beli Serial</button></div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <h3 class="font-display text-2xl font-semibold mt-12 mb-3">Daftar Episode</h3>
+    <div class="bg-white rounded-xl border border-ink-100 divide-y divide-ink-50">
+      <template x-for="e in episodesOf(st)">
+        <button @click="openRead(st,e.no)" class="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-paper">
+          <span class="font-display text-xl text-ink-300 w-8" x-text="String(e.no).padStart(2,'0')"></span>
+          <div class="flex-1"><div class="font-medium" x-text="e.title"></div><div class="text-xs text-ink-400" x-text="e.min+' menit baca'"></div></div>
+          <span x-show="progress[st.id]===e.no" class="text-[11px] text-gold-600 font-semibold">TERAKHIR DIBACA</span>
+          <span x-show="e.free" class="text-[11px] font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded">GRATIS</span>
+          <span x-show="!e.free" :class="canRead(st,e)?'text-ink-400':'text-gold-600'" x-html="ic(canRead(st,e)?'unlock':'lock','w-4 h-4')"></span>
+        </button>
+      </template>
+    </div>
+  </main>
+  </template>
+
+  <!-- ---------- READER ---------- -->
+  <template x-if="page==='read'">
+  <main class="bg-[#FFFDF8] min-h-screen">
+    <div class="border-b border-ink-100 bg-white/80 sticky top-[98px] z-30">
+      <div class="max-w-3xl mx-auto px-4 h-12 flex items-center gap-3 text-sm">
+        <button @click="go('story',{st:st.id})" class="flex items-center gap-1 text-ink-500"><span x-html="ic('arrowL','w-4 h-4')"></span><span class="hidden sm:inline" x-text="st.title"></span></button>
+        <span class="mx-auto font-medium" x-text="'Episode '+readEp+' / '+st.eps"></span>
+        <div class="flex gap-1"><button @click="fontSize=Math.max(16,fontSize-1)" class="px-2 py-1 rounded hover:bg-ink-50">A−</button><button @click="fontSize=Math.min(24,fontSize+1)" class="px-2 py-1 rounded hover:bg-ink-50 font-semibold">A+</button></div>
+      </div>
+      <div class="h-0.5 bg-ink-50"><div class="h-full bg-gold-400" :style="'width:'+(readEp/st.eps*100)+'%'"></div></div>
+    </div>
+    <article class="max-w-2xl mx-auto px-5 py-12">
+      <p class="text-xs tracking-[.2em] text-gold-600 font-semibold" x-text="'EPISODE '+readEp"></p>
+      <h1 class="font-display text-3xl md:text-4xl font-semibold mt-2" x-text="episodesOf(st)[readEp-1].title"></h1>
+      <p class="text-sm text-ink-400 mt-2" x-text="chOf(st).author+' · '+episodesOf(st)[readEp-1].min+' menit baca'"></p>
+      <div class="font-read text-ink-800 leading-[1.85] mt-8 space-y-5" :class="!canRead(st,episodesOf(st)[readEp-1])&&'fade-lock max-h-64 overflow-hidden'" :style="'font-size:'+fontSize+'px'">
+        <template x-for="p in sampleText"><p x-text="p"></p></template>
+      </div>
+      <template x-if="!canRead(st,episodesOf(st)[readEp-1])">
+        <div class="mt-2 bg-white border border-gold-200 rounded-2xl p-6 text-center shadow-sm">
+          <div class="w-12 h-12 mx-auto rounded-full bg-gold-50 text-gold-600 grid place-items-center" x-html="ic('lock','w-6 h-6')"></div>
+          <h3 class="font-display text-2xl font-semibold mt-3">Episode premium</h3>
+          <p class="text-sm text-ink-500 mt-1">Lanjutkan membaca dengan salah satu pilihan akses berikut.</p>
+          <template x-if="!loggedIn"><button @click="authMode='login';go('auth')" class="mt-4 bg-ink-900 text-white px-5 py-2.5 rounded-full text-sm font-semibold">Masuk untuk melanjutkan</button></template>
+          <template x-if="loggedIn"><div class="grid sm:grid-cols-2 gap-3 mt-5 text-left">
+            <button @click="openCheckout('sub',null,chOf(st))" class="border border-ink-100 rounded-xl p-4 hover:border-gold-400"><div class="text-xs text-ink-400 font-semibold">LANGGANAN KANAL</div><div class="font-display text-xl font-semibold" x-text="rp(cfg.subPrice)+' / 30 hari'"></div></button>
+            <button @click="openCheckout('buy',st,null)" class="border border-ink-100 rounded-xl p-4 hover:border-gold-400"><div class="text-xs text-ink-400 font-semibold">BELI SERIAL</div><div class="font-display text-xl font-semibold" x-text="rp(st.price)+' · permanen'"></div></button>
+          </div></template>
+          <p class="text-xs text-ink-400 mt-3" x-show="loggedIn" x-text="'Saldo Anda: '+rp(balance)"></p>
+        </div>
+      </template>
+      <div class="flex justify-between mt-12 pt-6 border-t border-ink-100">
+        <button :disabled="readEp<=1" @click="openRead(st,readEp-1)" class="flex items-center gap-1 text-sm font-semibold disabled:opacity-30"><span x-html="ic('arrowL','w-4 h-4')"></span>Sebelumnya</button>
+        <button :disabled="readEp>=st.eps" @click="openRead(st,readEp+1)" class="flex items-center gap-1 text-sm font-semibold disabled:opacity-30">Berikutnya<span x-html="ic('arrowR','w-4 h-4')"></span></button>
+      </div>
+    </article>
+  </main>
+  </template>
+
+  <!-- ---------- AUTH ---------- -->
+  <main x-show="page==='auth'" class="min-h-[70vh] grid place-items-center px-4 py-12">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-ink-100 p-8">
+      <h1 class="font-display text-3xl font-semibold" x-text="authMode==='login'?'Masuk':'Buat akun'"></h1>
+      <p class="text-sm text-ink-500 mt-1" x-text="authMode==='login'?'Lanjutkan membaca kisah favorit Anda.':'Gratis. Baca episode gratis langsung setelah daftar.'"></p>
+      <div class="space-y-3 mt-6">
+        <input x-show="authMode==='register'" placeholder="Nama lengkap" class="w-full border border-ink-100 rounded-lg px-4 py-2.5 text-sm">
+        <input placeholder="Email" class="w-full border border-ink-100 rounded-lg px-4 py-2.5 text-sm">
+        <input type="password" placeholder="Kata sandi" class="w-full border border-ink-100 rounded-lg px-4 py-2.5 text-sm">
+        <label x-show="authMode==='register'" class="flex gap-2 text-xs text-ink-500"><input type="checkbox">Saya menyetujui Syarat & Ketentuan serta Kebijakan Privasi</label>
+        <button @click="loggedIn=true;go('home');toast('Berhasil masuk sebagai '+user.name)" class="w-full bg-ink-900 text-white rounded-lg py-2.5 text-sm font-semibold" x-text="authMode==='login'?'Masuk':'Daftar'"></button>
+        <a x-show="authMode==='login'" href="#" class="block text-center text-xs text-ink-400">Lupa kata sandi?</a>
+      </div>
+      <p class="text-sm text-center mt-6 text-ink-500"><span x-text="authMode==='login'?'Belum punya akun?':'Sudah punya akun?'"></span> <a href="#" @click.prevent="authMode=authMode==='login'?'register':'login'" class="font-semibold text-gold-600" x-text="authMode==='login'?'Daftar':'Masuk'"></a></p>
+    </div>
+  </main>
+
+  <!-- ---------- WALLET ---------- -->
+  <main x-show="page==='wallet'" class="max-w-5xl mx-auto px-4 py-8">
+    <h1 class="font-display text-3xl font-semibold">Wallet</h1>
+    <div class="grid md:grid-cols-[1fr_1.3fr] gap-5 mt-6">
+      <div class="bg-ink-900 text-white rounded-2xl p-6">
+        <div class="text-xs text-ink-300 tracking-wider">SALDO RUPIAH</div>
+        <div class="font-display text-4xl font-semibold mt-2" x-text="rp(balance)"></div>
+        <p class="text-xs text-ink-300 mt-3">Saldo digunakan untuk langganan kanal dan pembelian serial. Bukan koin, tidak dapat ditarik oleh pembaca.</p>
+        <div class="mt-5 pt-4 border-t border-ink-700 text-xs text-ink-300 space-y-1">
+          <div class="flex justify-between"><span>Deposit menunggu verifikasi</span><b class="text-gold-300" x-text="rp(myDeposits.filter(d=>['Pending','Menunggu Transfer'].includes(d.status)).reduce((a,d)=>a+d.amount,0))"></b></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-ink-100 p-6">
+        <template x-if="depStep===1"><div>
+          <h3 class="font-semibold">Ajukan deposit</h3>
+          <p class="text-xs text-ink-400">Transfer manual ke rekening resmi GOBIO. Saldo bertambah setelah diverifikasi Admin Keuangan.</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4"><template x-for="n in cfg.depositOptions"><button @click="depAmount=n" :class="depAmount===n?'border-gold-400 bg-gold-50':'border-ink-100'" class="border rounded-lg py-2 text-sm font-semibold" x-text="rp(n)"></button></template></div>
+          <input type="number" x-model.number="depAmount" class="w-full border border-ink-100 rounded-lg px-4 py-2.5 text-sm mt-3" placeholder="Nominal lain">
+          <p class="text-[11px] text-ink-400 mt-1" x-text="'Minimum deposit '+rp(cfg.minDeposit)"></p>
+          <button @click="createDeposit()" class="mt-4 w-full bg-ink-900 text-white rounded-lg py-2.5 text-sm font-semibold">Lanjutkan</button>
+        </div></template>
+        <template x-if="depStep===2"><div>
+          <div class="text-xs text-ink-400">Nomor referensi</div>
+          <div class="font-mono text-lg font-semibold" x-text="curDep.ref"></div>
+          <div class="bg-paper rounded-xl p-4 mt-3 text-sm space-y-1">
+            <div class="flex justify-between"><span class="text-ink-500">Nominal transfer</span><b x-text="rp(curDep.amount)"></b></div>
+            <div class="flex justify-between"><span class="text-ink-500">Bank</span><b x-text="cfg.bank.bank"></b></div>
+            <div class="flex justify-between"><span class="text-ink-500">No. rekening</span><b class="font-mono" x-text="cfg.bank.no"></b></div>
+            <div class="flex justify-between"><span class="text-ink-500">Atas nama</span><b x-text="cfg.bank.name"></b></div>
+          </div>
+          <p class="text-[11px] text-ink-500 mt-2">Cantumkan nomor referensi di berita transfer. Batas waktu <span x-text="cfg.expiryHours"></span> jam sebelum pengajuan kedaluwarsa.</p>
+          <label class="mt-4 border-2 border-dashed border-ink-200 rounded-xl p-5 flex flex-col items-center text-sm text-ink-500 cursor-pointer hover:border-gold-300">
+            <span x-html="ic('upload','w-6 h-6')"></span><span class="mt-1" x-text="proofName||'Unggah bukti transfer (JPG/PNG/PDF, maks 2 MB)'"></span>
+            <input type="file" class="hidden" @change="proofName=$event.target.files[0]?.name">
+          </label>
+          <button @click="submitProof()" :disabled="!proofName" class="mt-3 w-full bg-ink-900 text-white rounded-lg py-2.5 text-sm font-semibold disabled:opacity-40">Kirim Bukti Transfer</button>
+          <button @click="depStep=1" class="mt-2 w-full text-xs text-ink-400">Nanti saja</button>
+        </div></template>
+      </div>
+    </div>
+
+    <h3 class="font-semibold mt-10 mb-3">Pengajuan deposit</h3>
+    <div class="bg-white rounded-xl border border-ink-100 overflow-x-auto">
+      <table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Referensi</th><th class="text-left px-4 py-2">Tanggal</th><th class="text-right px-4 py-2">Nominal</th><th class="text-left px-4 py-2">Status</th><th class="text-left px-4 py-2">Catatan</th></tr></thead>
+      <tbody><template x-for="d in myDeposits"><tr class="border-t border-ink-50"><td class="px-4 py-2.5 font-mono text-xs" x-text="d.ref"></td><td class="px-4 py-2.5" x-text="d.date"></td><td class="px-4 py-2.5 text-right" x-text="rp(d.amount)"></td><td class="px-4 py-2.5"><span x-html="badge(d.status)"></span></td><td class="px-4 py-2.5 text-xs text-ink-500" x-text="d.note||'—'"></td></tr></template></tbody></table>
+    </div>
+
+    <h3 class="font-semibold mt-8 mb-3">Mutasi saldo</h3>
+    <div class="bg-white rounded-xl border border-ink-100 overflow-x-auto">
+      <table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Tanggal</th><th class="text-left px-4 py-2">Keterangan</th><th class="text-right px-4 py-2">Mutasi</th><th class="text-right px-4 py-2">Saldo</th></tr></thead>
+      <tbody><template x-for="l in ledger.filter(l=>l.user===user.name)"><tr class="border-t border-ink-50"><td class="px-4 py-2.5 whitespace-nowrap" x-text="l.date"></td><td class="px-4 py-2.5"><div x-text="l.desc"></div><div class="text-[11px] font-mono text-ink-400" x-text="l.ref"></div></td><td class="px-4 py-2.5 text-right font-semibold" :class="l.type==='credit'?'text-green-700':'text-red-600'" x-text="(l.type==='credit'?'+':'−')+rp(l.amount)"></td><td class="px-4 py-2.5 text-right" x-text="rp(l.after)"></td></tr></template></tbody></table>
+    </div>
+  </main>
+
+  <!-- ---------- LIBRARY ---------- -->
+  <main x-show="page==='library'" class="max-w-6xl mx-auto px-4 py-8">
+    <h1 class="font-display text-3xl font-semibold">Pustaka Saya</h1>
+    <div class="flex gap-1 mt-5 border-b border-ink-100 overflow-x-auto scroll-x">
+      <template x-for="t in [['progress','Lanjutkan Membaca'],['owned','Serial Dibeli'],['subs','Langganan'],['bm','Bookmark'],['history','Riwayat Transaksi']]">
+        <button @click="libTab=t[0]" :class="libTab===t[0]?'border-ink-900 text-ink-900':'border-transparent text-ink-400'" class="shrink-0 px-4 py-2.5 text-sm font-semibold border-b-2" x-text="t[1]"></button>
+      </template>
+    </div>
+    <div class="mt-6">
+      <div x-show="libTab==='progress'" class="grid sm:grid-cols-2 gap-4">
+        <template x-for="id in Object.keys(progress)"><div class="bg-white rounded-xl border border-ink-100 p-4 flex gap-4" x-data="{s:stories.find(x=>x.id==id)}">
+          <div class="cover w-16 aspect-[2/3] rounded" :style="coverStyle(s)"></div>
+          <div class="flex-1"><div class="font-semibold" x-text="s.title"></div><div class="text-xs text-ink-400" x-text="'Episode '+progress[id]+' dari '+s.eps"></div>
+            <div class="h-1.5 bg-ink-50 rounded mt-2"><div class="h-full bg-gold-400 rounded" :style="'width:'+(progress[id]/s.eps*100)+'%'"></div></div>
+            <button @click="openRead(s,progress[id])" class="text-sm font-semibold text-gold-600 mt-2">Lanjutkan →</button></div>
+        </div></template>
+      </div>
+      <div x-show="libTab==='owned'" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+        <template x-for="s in stories.filter(s=>purchases.includes(s.id))"><div x-html="storyCard(s)" @click="go('story',{st:s.id})" class="cursor-pointer"></div></template>
+      </div>
+      <div x-show="libTab==='subs'" class="space-y-3">
+        <template x-for="sb in subs"><div class="bg-white rounded-xl border border-ink-100 p-4 flex flex-wrap items-center gap-4">
+          <div class="w-11 h-11 rounded-full grid place-items-center text-white font-semibold" :style="'background:'+channels.find(c=>c.id===sb.ch).color" x-text="initials(channels.find(c=>c.id===sb.ch).author)"></div>
+          <div class="flex-1"><div class="font-semibold" x-text="channels.find(c=>c.id===sb.ch).name"></div><div class="text-xs text-ink-400" x-text="sb.start+' – '+sb.end"></div></div>
+          <span x-html="badge('Aktif')"></span>
+          <button @click="openCheckout('sub',null,channels.find(c=>c.id===sb.ch))" class="border border-ink-200 rounded-lg px-3 py-1.5 text-sm font-semibold">Perpanjang manual</button>
+        </div></template>
+        <p class="text-xs text-ink-400">Tidak ada perpanjangan otomatis. Perpanjangan memotong saldo dan menambah 30 hari dari tanggal berakhir.</p>
+      </div>
+      <div x-show="libTab==='bm'" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+        <template x-for="s in stories.filter(s=>bookmarks.includes(s.id))"><div x-html="storyCard(s)" @click="go('story',{st:s.id})" class="cursor-pointer"></div></template>
+      </div>
+      <div x-show="libTab==='history'" class="bg-white rounded-xl border border-ink-100 overflow-x-auto">
+        <table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Referensi</th><th class="text-left px-4 py-2">Tanggal</th><th class="text-left px-4 py-2">Item</th><th class="text-right px-4 py-2">Harga</th><th class="text-left px-4 py-2">Status</th></tr></thead>
+        <tbody><template x-for="t in trx.filter(t=>t.user===user.name)"><tr class="border-t border-ink-50"><td class="px-4 py-2.5 font-mono text-xs" x-text="t.ref"></td><td class="px-4 py-2.5" x-text="t.date"></td><td class="px-4 py-2.5"><div x-text="t.item"></div><div class="text-xs text-ink-400" x-text="t.type"></div></td><td class="px-4 py-2.5 text-right" x-text="rp(t.amount)"></td><td class="px-4 py-2.5"><span x-html="badge(t.status)"></span></td></tr></template></tbody></table>
+      </div>
+    </div>
+  </main>
+
+  <!-- mobile bottom nav -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-ink-100 grid grid-cols-5 text-[10px] z-40">
+    <template x-for="n in [['home','Beranda','home'],['explore','Jelajah','compass'],['library','Pustaka','library'],['wallet','Wallet','wallet'],['auth','Akun','user']]">
+      <button @click="n[0]==='auth'&&loggedIn?setArea('author'):go(n[0])" :class="page===n[0]?'text-gold-600':'text-ink-400'" class="flex flex-col items-center py-2 gap-0.5"><span x-html="ic(n[2],'w-5 h-5')"></span><span x-text="n[1]"></span></button>
+    </template>
+  </nav>
+</div>
+</template>
+
+<!-- =================================================================== -->
+<!-- ========================= AUTHOR DASHBOARD ========================= -->
+<!-- =================================================================== -->
+<template x-if="area==='author'">
+<div class="flex min-h-[calc(100vh-34px)] bg-ink-50/50">
+  <aside class="w-60 shrink-0 bg-white border-r border-ink-100 hidden md:flex flex-col">
+    <div class="h-16 px-5 flex items-center gap-1.5 border-b border-ink-100"><span class="font-display text-xl font-bold">GOBIO</span><span class="text-[10px] font-semibold tracking-[.2em] text-gold-600">PENULIS</span></div>
+    <nav class="p-3 space-y-0.5 text-sm flex-1">
+      <template x-for="m in authorMenu">
+        <div>
+          <div x-show="m.h" class="px-3 pt-4 pb-1 text-[10px] font-semibold tracking-wider text-ink-300" x-text="m.h"></div>
+          <button x-show="!m.h" @click="go(m.k)" :class="page===m.k||(m.k==='au-episodes'&&page==='au-editor')||(m.k==='au-stories'&&page==='au-story-form')?'bg-ink-900 text-white':'text-ink-600 hover:bg-ink-50'" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg">
+            <span x-html="ic(m.i,'w-4 h-4')"></span><span x-text="m.l"></span>
+            <span x-show="m.k==='au-episodes'&&myEps.filter(e=>e.status==='Revision').length" class="ml-auto text-[10px] bg-orange-500 text-white rounded-full px-1.5" x-text="myEps.filter(e=>e.status==='Revision').length"></span>
+          </button>
+        </div>
+      </template>
+    </nav>
+    <button @click="setArea('public')" class="m-3 text-xs text-ink-500 border border-ink-100 rounded-lg py-2">← Kembali ke website</button>
+  </aside>
+  <div class="flex-1 min-w-0">
+    <div class="h-16 bg-white border-b border-ink-100 px-6 flex items-center gap-4">
+      <select class="md:hidden border rounded px-2 py-1 text-sm" x-model="page"><template x-for="m in authorMenu.filter(m=>!m.h)"><option :value="m.k" x-text="m.l"></option></template></select>
+      <div class="hidden md:block text-sm text-ink-400">Kanal aktif: <select class="font-semibold text-ink-800 bg-transparent"><option>Catatan Perantau</option><option>Kopi & Cerita (draft)</option></select></div>
+      <div class="ml-auto flex items-center gap-3"><span class="text-ink-400" x-html="ic('bell','w-5 h-5')"></span><div class="w-9 h-9 rounded-full grid place-items-center text-white font-semibold text-sm" style="background:#8A5A2B">RW</div><div class="hidden sm:block text-sm"><div class="font-semibold">Raka Wijaya</div><div class="text-[11px] text-green-700">Penulis terverifikasi</div></div></div>
+    </div>
+    <div class="p-6 max-w-6xl">
+
+      <!-- AU DASH -->
+      <section x-show="page==='au-dash'">
+        <h1 class="font-display text-2xl font-semibold">Ringkasan</h1>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+          <template x-for="k in [['Pembaca 30 hari','4.812','+12%'],['Pelanggan kanal','1.240','+38'],['Serial terjual','86','+9'],['Pendapatan tersedia',rp(earn.available),'siap dicairkan']]">
+            <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="text-xs text-ink-400" x-text="k[0]"></div><div class="font-display text-2xl font-semibold mt-1" x-text="k[1]"></div><div class="text-xs text-green-700 mt-1" x-text="k[2]"></div></div>
+          </template>
+        </div>
+        <div class="grid lg:grid-cols-[1.4fr_1fr] gap-5 mt-5">
+          <div class="bg-white rounded-xl border border-ink-100 p-5">
+            <div class="font-semibold text-sm">Pembaca per hari (14 hari)</div>
+            <div class="flex items-end gap-1.5 h-40 mt-4"><template x-for="(v,i) in [42,55,48,61,70,66,59,80,92,85,77,96,110,104]"><div class="flex-1 bg-ink-800 rounded-t hover:bg-gold-400" :style="'height:'+(v/110*100)+'%'" :title="v+' pembaca'"></div></template></div>
+          </div>
+          <div class="bg-white rounded-xl border border-ink-100 p-5">
+            <div class="font-semibold text-sm mb-3">Status naskah</div>
+            <template x-for="s in ['Draft','Submitted','Revision','Scheduled','Published','Rejected']"><div class="flex justify-between items-center py-1.5 text-sm"><span x-html="badge(s)"></span><b x-text="myEps.filter(e=>e.status===s).length"></b></div></template>
+          </div>
+        </div>
+      </section>
+
+      <!-- AU PROFILE -->
+      <section x-show="page==='au-profile'" class="max-w-2xl">
+        <h1 class="font-display text-2xl font-semibold">Profil Penulis</h1>
+        <div class="bg-white rounded-xl border border-ink-100 p-6 mt-5 space-y-4 text-sm">
+          <div class="flex items-center gap-4"><div class="w-16 h-16 rounded-full grid place-items-center text-white text-xl font-semibold" style="background:#8A5A2B">RW</div><button class="border border-ink-200 rounded-lg px-3 py-1.5 text-xs font-semibold">Ganti foto</button></div>
+          <label class="block">Nama pena<input value="Raka Wijaya" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+          <label class="block">Bio singkat<textarea rows="3" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2">Menulis kisah para perantau dan pekerja yang membangun hidup dari nol.</textarea></label>
+          <div class="grid sm:grid-cols-3 gap-3"><label class="block">Bank<input value="BCA" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label><label class="block">No. rekening<input value="•••• 4521" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label><label class="block">Atas nama<input value="Raka Wijaya" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label></div>
+          <p class="text-xs text-green-700 flex items-center gap-1"><span x-html="ic('check','w-3.5 h-3.5')"></span>Rekening terverifikasi admin — dipakai untuk payout</p>
+          <button @click="toast('Profil disimpan')" class="bg-ink-900 text-white rounded-lg px-4 py-2 font-semibold">Simpan</button>
+        </div>
+      </section>
+
+      <!-- AU CHANNELS -->
+      <section x-show="page==='au-channels'">
+        <div class="flex items-center justify-between"><h1 class="font-display text-2xl font-semibold">Kanal Saya</h1><button @click="toast('Form kanal baru (prototipe)')" class="bg-ink-900 text-white rounded-lg px-4 py-2 text-sm font-semibold flex items-center gap-1"><span x-html="ic('plus','w-4 h-4')"></span>Kanal baru</button></div>
+        <div class="grid sm:grid-cols-2 gap-4 mt-5">
+          <div class="bg-white rounded-xl border border-ink-100 overflow-hidden"><div class="h-20" style="background:linear-gradient(120deg,#8A5A2B,#111827)"></div><div class="p-5"><div class="font-semibold">Catatan Perantau</div><div class="text-xs text-ink-400">3 serial · 1.240 pelanggan · langganan <span x-text="rp(cfg.subPrice)"></span>/30 hari</div><div class="flex gap-2 mt-3"><span x-html="badge('Published')"></span></div><div class="flex gap-2 mt-4"><button class="text-xs border rounded px-3 py-1.5 font-semibold">Edit kanal</button><button @click="setArea('public');go('channel',{ch:1})" class="text-xs border rounded px-3 py-1.5 font-semibold">Lihat publik</button></div></div></div>
+          <div class="bg-white rounded-xl border border-ink-100 overflow-hidden"><div class="h-20 bg-ink-200"></div><div class="p-5"><div class="font-semibold">Kopi & Cerita</div><div class="text-xs text-ink-400">0 serial · belum dipublikasikan</div><div class="flex gap-2 mt-3"><span x-html="badge('Draft')"></span></div><div class="flex gap-2 mt-4"><button class="text-xs border rounded px-3 py-1.5 font-semibold">Edit kanal</button></div></div></div>
+        </div>
+      </section>
+
+      <!-- AU STORIES -->
+      <section x-show="page==='au-stories'">
+        <div class="flex items-center justify-between"><h1 class="font-display text-2xl font-semibold">Serial</h1><button @click="go('au-story-form')" class="bg-ink-900 text-white rounded-lg px-4 py-2 text-sm font-semibold flex items-center gap-1"><span x-html="ic('plus','w-4 h-4')"></span>Serial baru</button></div>
+        <div class="bg-white rounded-xl border border-ink-100 mt-5 overflow-x-auto">
+          <table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Serial</th><th class="text-left px-4 py-2">Kategori</th><th class="text-center px-4 py-2">Episode</th><th class="text-right px-4 py-2">Harga</th><th class="text-left px-4 py-2">Status</th><th></th></tr></thead>
+          <tbody><template x-for="s in storiesOf(1)"><tr class="border-t border-ink-50"><td class="px-4 py-3"><div class="flex items-center gap-3"><div class="cover w-9 aspect-[2/3] rounded" :style="coverStyle(s)"></div><b x-text="s.title"></b></div></td><td class="px-4 py-3" x-text="s.category"></td><td class="px-4 py-3 text-center" x-text="s.eps"></td><td class="px-4 py-3 text-right" x-text="s.price?rp(s.price):'Gratis'"></td><td class="px-4 py-3"><span x-html="badge(s.id===8?'Ongoing':'Published')"></span></td><td class="px-4 py-3 text-right"><button @click="go('au-episodes')" class="text-xs font-semibold text-gold-600">Kelola episode</button></td></tr></template></tbody></table>
+        </div>
+      </section>
+
+      <!-- AU STORY FORM -->
+      <section x-show="page==='au-story-form'" class="max-w-3xl">
+        <button @click="go('au-stories')" class="text-sm text-ink-400">← Serial</button>
+        <h1 class="font-display text-2xl font-semibold mt-1">Serial baru</h1>
+        <div class="bg-white rounded-xl border border-ink-100 p-6 mt-5 grid md:grid-cols-[160px_1fr] gap-6 text-sm">
+          <label class="aspect-[2/3] border-2 border-dashed border-ink-200 rounded-lg grid place-items-center text-xs text-ink-400 text-center cursor-pointer p-3"><span><span class="block mx-auto w-fit" x-html="ic('upload','w-6 h-6')"></span>Unggah sampul<br>600×900</span><input type="file" class="hidden"></label>
+          <div class="space-y-4">
+            <label class="block">Judul serial<input class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2" placeholder="mis. Jejak di Tanah Rantau"></label>
+            <label class="block">Sinopsis<textarea rows="4" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></textarea></label>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <label class="block">Kanal<select class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"><option>Catatan Perantau</option></select></label>
+              <label class="block">Kategori<select class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"><template x-for="c in categories"><option x-text="c"></option></template></select></label>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <label class="block">Model akses<select class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"><option>Premium (sebagian episode gratis)</option><option>Gratis seluruhnya</option></select></label>
+              <label class="block">Harga beli serial<select class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"><template x-for="p in cfg.storyPrices"><option x-text="rp(p)"></option></template></select><span class="text-[11px] text-ink-400">Pilihan harga ditetapkan admin</span></label>
+            </div>
+            <label class="block">Jumlah episode gratis di awal<input type="number" value="2" class="mt-1 w-32 border border-ink-100 rounded-lg px-3 py-2"></label>
+            <div class="flex gap-2 pt-2"><button @click="toast('Serial disimpan sebagai draft');go('au-stories')" class="border border-ink-200 rounded-lg px-4 py-2 font-semibold">Simpan draft</button><button @click="go('au-editor',{ep:null})" class="bg-ink-900 text-white rounded-lg px-4 py-2 font-semibold">Simpan & tulis episode 1</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AU EPISODES -->
+      <section x-show="page==='au-episodes'">
+        <div class="flex items-center justify-between"><h1 class="font-display text-2xl font-semibold">Episode & Naskah</h1><button @click="go('au-editor',{ep:null})" class="bg-ink-900 text-white rounded-lg px-4 py-2 text-sm font-semibold flex items-center gap-1"><span x-html="ic('plus','w-4 h-4')"></span>Episode baru</button></div>
+        <div class="flex gap-2 mt-4 text-xs flex-wrap"><template x-for="s in ['Semua','Draft','Submitted','Revision','Approved','Scheduled','Published','Rejected']"><button @click="epFilter=s" :class="epFilter===s?'bg-ink-900 text-white':'bg-white border border-ink-100'" class="px-3 py-1.5 rounded-full font-semibold" x-text="s"></button></template></div>
+        <div class="bg-white rounded-xl border border-ink-100 mt-4 overflow-x-auto">
+          <table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Episode</th><th class="text-left px-4 py-2">Serial</th><th class="text-left px-4 py-2">Akses</th><th class="text-left px-4 py-2">Status</th><th class="text-left px-4 py-2">Diperbarui</th><th></th></tr></thead>
+          <tbody><template x-for="e in myEps.filter(e=>epFilter==='Semua'||e.status===epFilter)"><tr class="border-t border-ink-50 align-top">
+            <td class="px-4 py-3"><b x-text="'Ep. '+e.no+' — '+e.title"></b><div x-show="e.note&&e.status==='Revision'" class="mt-1 text-xs bg-orange-50 text-orange-800 rounded p-2 max-w-sm"><b>Catatan editor:</b> <span x-text="e.note"></span></div><div x-show="e.schedule" class="text-xs text-ink-400 mt-0.5" x-text="'Terjadwal: '+e.schedule"></div></td>
+            <td class="px-4 py-3" x-text="e.story"></td><td class="px-4 py-3" x-text="e.access"></td><td class="px-4 py-3"><span x-html="badge(e.status)"></span></td><td class="px-4 py-3 text-xs" x-text="e.updated"></td>
+            <td class="px-4 py-3 text-right whitespace-nowrap"><button @click="go('au-editor',{ep:e.id})" class="text-xs font-semibold text-gold-600" x-text="['Draft','Revision'].includes(e.status)?'Edit':'Lihat'"></button></td></tr></template></tbody></table>
+        </div>
+        <div class="mt-4 text-xs text-ink-400 flex flex-wrap gap-2 items-center">Alur: <template x-for="(s,i) in ['Draft','Submitted','Revision','Approved','Scheduled','Published']"><span class="flex items-center gap-2"><span x-html="badge(s)"></span><span x-show="i<5">→</span></span></template></div>
+      </section>
+
+      <!-- AU EDITOR -->
+      <section x-show="page==='au-editor'">
+        <button @click="go('au-episodes')" class="text-sm text-ink-400">← Episode</button>
+        <div class="grid lg:grid-cols-[1fr_280px] gap-5 mt-2">
+          <div class="bg-white rounded-xl border border-ink-100">
+            <div class="flex gap-1 border-b border-ink-100 p-2 text-sm text-ink-500"><template x-for="b in ['B','I','U','H2','❝','• List','1. List','Gambar','↶','↷']"><button class="px-2.5 py-1 rounded hover:bg-ink-50 font-semibold" x-text="b"></button></template><span class="ml-auto text-xs self-center pr-2" x-text="'±'+(edEp?edEp.words:0)+' kata · tersimpan otomatis'"></span></div>
+            <div class="p-8">
+              <input class="w-full font-display text-3xl font-semibold focus:outline-none" :value="edEp?edEp.title:''" placeholder="Judul episode">
+              <div contenteditable="true" class="font-read text-lg leading-[1.85] mt-6 min-h-[320px] focus:outline-none space-y-4"><template x-for="p in sampleText.slice(0,3)"><p x-text="p"></p></template></div>
+            </div>
+          </div>
+          <aside class="space-y-4 text-sm">
+            <div class="bg-white rounded-xl border border-ink-100 p-4">
+              <div class="flex justify-between items-center"><span class="font-semibold">Status</span><span x-html="badge(edEp?edEp.status:'Draft')"></span></div>
+              <template x-if="edEp&&edEp.note"><div class="mt-3 text-xs bg-orange-50 text-orange-800 rounded p-2"><b>Catatan editor:</b> <span x-text="edEp.note"></span></div></template>
+            </div>
+            <div class="bg-white rounded-xl border border-ink-100 p-4 space-y-3">
+              <label class="block">Serial<select class="mt-1 w-full border border-ink-100 rounded-lg px-2 py-1.5"><template x-for="s in storiesOf(1)"><option x-text="s.title" :selected="edEp&&edEp.story===s.title"></option></template></select></label>
+              <label class="block">Urutan episode<input type="number" :value="edEp?edEp.no:12" class="mt-1 w-full border border-ink-100 rounded-lg px-2 py-1.5"></label>
+              <label class="block">Akses<select class="mt-1 w-full border border-ink-100 rounded-lg px-2 py-1.5"><option>Premium</option><option>Gratis</option></select></label>
+              <label class="block">Jadwal publikasi (setelah disetujui)<input type="datetime-local" class="mt-1 w-full border border-ink-100 rounded-lg px-2 py-1.5"><span class="text-[11px] text-ink-400">Kosongkan = terbit segera setelah approve</span></label>
+            </div>
+            <div class="space-y-2">
+              <button @click="toast('Draft disimpan')" class="w-full border border-ink-200 rounded-lg py-2 font-semibold">Simpan draft</button>
+              <button @click="submitEp()" :disabled="edEp&&!['Draft','Revision'].includes(edEp.status)" class="w-full bg-ink-900 text-white rounded-lg py-2 font-semibold disabled:opacity-40">Kirim ke editor</button>
+              <button class="w-full text-xs text-ink-400">Pratinjau tampilan pembaca</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- AU EARNINGS -->
+      <section x-show="page==='au-earnings'">
+        <h1 class="font-display text-2xl font-semibold">Pendapatan</h1>
+        <div class="grid sm:grid-cols-3 gap-4 mt-5">
+          <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="text-xs text-ink-400">Pending (masa tahan)</div><div class="font-display text-2xl font-semibold" x-text="rp(earn.pending)"></div></div>
+          <div class="bg-ink-900 text-white rounded-xl p-5"><div class="text-xs text-ink-300">Tersedia untuk dicairkan</div><div class="font-display text-2xl font-semibold" x-text="rp(earn.available)"></div></div>
+          <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="text-xs text-ink-400">Sudah dibayar</div><div class="font-display text-2xl font-semibold" x-text="rp(earn.paid)"></div></div>
+        </div>
+        <p class="text-xs text-ink-400 mt-2" x-text="'Bagi hasil '+cfg.split+'% penulis : '+(100-cfg.split)+'% GOBIO dari nilai '+cfg.basis.toLowerCase()+' transaksi.'"></p>
+        <div class="bg-white rounded-xl border border-ink-100 mt-5 overflow-x-auto">
+          <table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Transaksi</th><th class="text-left px-4 py-2">Item</th><th class="text-right px-4 py-2">Nilai</th><th class="text-right px-4 py-2">Bagian Anda</th><th class="text-left px-4 py-2">Status</th></tr></thead>
+          <tbody><template x-for="r in revenue.filter(r=>r.author==='Raka Wijaya')"><tr class="border-t border-ink-50"><td class="px-4 py-2.5"><div class="font-mono text-xs" x-text="r.ref"></div><div class="text-xs text-ink-400" x-text="r.date"></div></td><td class="px-4 py-2.5" x-text="r.item"></td><td class="px-4 py-2.5 text-right" x-text="rp(r.gross)"></td><td class="px-4 py-2.5 text-right font-semibold" x-text="rp(r.authorShare)"></td><td class="px-4 py-2.5"><span x-html="badge(r.status)"></span></td></tr></template></tbody></table>
+        </div>
+      </section>
+
+      <!-- AU PAYOUT -->
+      <section x-show="page==='au-payout'">
+        <h1 class="font-display text-2xl font-semibold">Pencairan (Payout)</h1>
+        <div class="grid md:grid-cols-[1fr_1.3fr] gap-5 mt-5">
+          <div class="bg-white rounded-xl border border-ink-100 p-5 text-sm space-y-3">
+            <div class="text-xs text-ink-400">Tersedia</div><div class="font-display text-3xl font-semibold" x-text="rp(earn.available)"></div>
+            <label class="block">Nominal pencairan<input type="number" x-model.number="poAmount" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+            <div class="bg-paper rounded-lg p-3 text-xs">Ke rekening terverifikasi: <b>BCA •••• 4521 a.n. Raka Wijaya</b></div>
+            <p class="text-[11px] text-ink-400" x-text="'Minimum payout '+rp(cfg.minPayout)+'. Transfer diproses manual oleh tim keuangan.'"></p>
+            <button @click="requestPayout()" class="w-full bg-ink-900 text-white rounded-lg py-2.5 font-semibold">Ajukan pencairan</button>
+          </div>
+          <div class="bg-white rounded-xl border border-ink-100 overflow-x-auto">
+            <table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Referensi</th><th class="text-right px-4 py-2">Nominal</th><th class="text-left px-4 py-2">Status</th><th class="text-left px-4 py-2">Bukti</th></tr></thead>
+            <tbody><template x-for="p in payouts.filter(p=>p.author==='Raka Wijaya')"><tr class="border-t border-ink-50"><td class="px-4 py-2.5"><div class="font-mono text-xs" x-text="p.ref"></div><div class="text-xs text-ink-400" x-text="p.date"></div></td><td class="px-4 py-2.5 text-right" x-text="rp(p.amount)"></td><td class="px-4 py-2.5"><span x-html="badge(p.status)"></span></td><td class="px-4 py-2.5 text-xs font-mono" x-text="p.paidRef||'—'"></td></tr></template></tbody></table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</template>
+
+<!-- =================================================================== -->
+<!-- ========================== ADMIN DASHBOARD ========================= -->
+<!-- =================================================================== -->
+<template x-if="area==='admin'">
+<div class="flex min-h-[calc(100vh-34px)] bg-ink-50/60">
+  <aside class="w-64 shrink-0 bg-ink-900 text-ink-200 hidden md:flex flex-col">
+    <div class="h-16 px-5 flex items-center gap-1.5 border-b border-ink-800"><span class="font-display text-xl font-bold text-white">GOBIO</span><span class="text-[10px] font-semibold tracking-[.2em] text-gold-300">ADMIN</span></div>
+    <nav class="p-3 text-sm flex-1 overflow-y-auto">
+      <template x-for="g in ['Umum','Konten','Pengguna','Keuangan','Sistem']">
+        <div x-show="adminMenu.some(m=>m.g===g&&m.r.includes(adminRole))">
+          <div class="px-3 pt-4 pb-1 text-[10px] font-semibold tracking-wider text-ink-400" x-text="g.toUpperCase()"></div>
+          <template x-for="m in adminMenu.filter(m=>m.g===g&&m.r.includes(adminRole))">
+            <button @click="go(m.k)" :class="page===m.k?'bg-ink-700 text-white':'hover:bg-ink-800'" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg">
+              <span x-html="ic(m.i,'w-4 h-4')"></span><span x-text="m.l"></span>
+              <span x-show="m.b&&m.b()" class="ml-auto text-[10px] bg-gold-400 text-ink-900 font-bold rounded-full px-1.5" x-text="m.b&&m.b()"></span>
+            </button>
+          </template>
+        </div>
+      </template>
+    </nav>
+  </aside>
+  <div class="flex-1 min-w-0">
+    <div class="h-16 bg-white border-b border-ink-100 px-6 flex items-center gap-4">
+      <select class="md:hidden border rounded px-2 py-1 text-sm" x-model="page"><template x-for="m in adminMenu.filter(m=>m.r.includes(adminRole))"><option :value="m.k" x-text="m.l"></option></template></select>
+      <h2 class="font-semibold hidden md:block" x-text="(adminMenu.find(m=>m.k===page)||{}).l"></h2>
+      <div class="ml-auto flex items-center gap-3 text-sm"><span class="text-ink-400" x-html="ic('bell','w-5 h-5')"></span><div class="text-right"><div class="font-semibold" x-text="{super:'Sari (Super Admin)',editor:'Dewi (Editor)',finance:'Yoga (Admin Keuangan)'}[adminRole]"></div><div class="text-[11px] text-ink-400">admin.gobio.web.id</div></div></div>
+    </div>
+    <div class="p-6">
+
+      <!-- A DASH -->
+      <section x-show="page==='a-dash'">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <template x-for="k in dashKpis()"><div class="bg-white rounded-xl border border-ink-100 p-5"><div class="text-xs text-ink-400" x-text="k[0]"></div><div class="font-display text-2xl font-semibold mt-1" x-text="k[1]"></div><button x-show="k[2]" @click="go(k[2])" class="text-xs text-gold-600 font-semibold mt-1">Buka →</button></div></template>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-5 mt-5">
+          <div x-show="adminRole!=='finance'" class="bg-white rounded-xl border border-ink-100 p-5"><div class="font-semibold text-sm mb-3">Naskah menunggu review</div><template x-for="e in eps.filter(e=>e.status==='Submitted')"><div class="flex justify-between items-center py-2 border-t border-ink-50 text-sm"><div><b x-text="e.story+' · Ep. '+e.no"></b><div class="text-xs text-ink-400" x-text="e.author+' · '+e.updated"></div></div><button @click="openReview(e)" class="text-xs font-semibold text-gold-600">Review</button></div></template></div>
+          <div x-show="adminRole!=='editor'" class="bg-white rounded-xl border border-ink-100 p-5"><div class="font-semibold text-sm mb-3">Deposit menunggu verifikasi</div><template x-for="d in deposits.filter(d=>d.status==='Pending')"><div class="flex justify-between items-center py-2 border-t border-ink-50 text-sm"><div><b x-text="d.user"></b><div class="text-xs font-mono text-ink-400" x-text="d.ref"></div></div><span x-text="rp(d.amount)"></span><button @click="openDeposit(d)" class="text-xs font-semibold text-gold-600">Periksa</button></div></template></div>
+        </div>
+      </section>
+
+      <!-- A EDITORIAL -->
+      <section x-show="page==='a-editorial'">
+        <div class="grid xl:grid-cols-[360px_1fr] gap-5">
+          <div class="bg-white rounded-xl border border-ink-100">
+            <div class="flex gap-1 p-2 border-b border-ink-100 text-xs flex-wrap"><template x-for="s in ['Submitted','Revision','Scheduled','Published','Rejected']"><button @click="revFilter=s" :class="revFilter===s?'bg-ink-900 text-white':'bg-ink-50'" class="px-2.5 py-1 rounded-full font-semibold" x-text="s+' ('+eps.filter(e=>e.status===s).length+')'"></button></template></div>
+            <template x-for="e in eps.filter(e=>e.status===revFilter)"><button @click="openReview(e)" :class="rev&&rev.id===e.id?'bg-gold-50':''" class="w-full text-left px-4 py-3 border-b border-ink-50 hover:bg-paper"><div class="font-semibold text-sm" x-text="e.story+' · Ep. '+e.no"></div><div class="text-xs text-ink-500" x-text="e.title"></div><div class="text-[11px] text-ink-400 mt-1" x-text="e.author+' · '+e.updated+' · '+e.words+' kata'"></div></button></template>
+            <p x-show="!eps.filter(e=>e.status===revFilter).length" class="p-6 text-sm text-ink-400 text-center">Antrean kosong</p>
+          </div>
+          <div class="bg-white rounded-xl border border-ink-100">
+            <template x-if="!rev"><div class="p-12 text-center text-ink-400 text-sm">Pilih naskah dari antrean untuk mulai review.</div></template>
+            <template x-if="rev"><div class="grid lg:grid-cols-[1fr_280px]">
+              <div class="p-6 border-r border-ink-100">
+                <div class="text-xs text-ink-400" x-text="rev.story+' · Episode '+rev.no+' · '+rev.access"></div>
+                <h2 class="font-display text-2xl font-semibold mt-1" x-text="rev.title"></h2>
+                <div class="font-read leading-[1.8] mt-4 space-y-4 text-[17px]"><template x-for="p in sampleText"><p x-text="p"></p></template></div>
+              </div>
+              <div class="p-5 space-y-4 text-sm">
+                <div class="flex justify-between"><span class="font-semibold">Status</span><span x-html="badge(rev.status)"></span></div>
+                <div class="space-y-1.5"><div class="font-semibold text-xs text-ink-400">CHECKLIST REVIEW</div><template x-for="c in ['Kualitas tulisan & bahasa','Orisinalitas (bukan plagiat)','Akurasi fakta / izin narasumber','Kelayakan & kebijakan konten']"><label class="flex gap-2 text-xs"><input type="checkbox">  <span x-text="c"></span></label></template></div>
+                <div><div class="font-semibold text-xs text-ink-400 mb-1">RIWAYAT CATATAN</div><div class="text-xs bg-paper rounded p-2" x-text="rev.note||'Belum ada catatan.'"></div></div>
+                <textarea x-model="revNote" rows="3" class="w-full border border-ink-100 rounded-lg p-2 text-xs" placeholder="Catatan editorial untuk penulis…"></textarea>
+                <template x-if="rev.status==='Submitted'"><div class="space-y-2">
+                  <select x-model="pubMode" class="w-full border border-ink-100 rounded-lg px-2 py-1.5 text-xs"><option value="now">Terbitkan segera</option><option value="schedule">Sesuai jadwal penulis</option></select>
+                  <button @click="decide('approve')" class="w-full bg-green-700 text-white rounded-lg py-2 font-semibold">Approve</button>
+                  <button @click="decide('revision')" class="w-full bg-orange-500 text-white rounded-lg py-2 font-semibold">Minta revisi</button>
+                  <button @click="decide('reject')" class="w-full border border-red-300 text-red-600 rounded-lg py-2 font-semibold">Tolak</button>
+                </div></template>
+                <template x-if="rev.status==='Published'"><button @click="decide('takedown')" class="w-full border border-red-300 text-red-600 rounded-lg py-2 font-semibold">Takedown (moderasi)</button></template>
+              </div>
+            </div></template>
+          </div>
+        </div>
+      </section>
+
+      <!-- A CONTENT -->
+      <section x-show="page==='a-content'">
+        <div class="flex gap-1 border-b border-ink-100 mb-4"><template x-for="t in [['ch','Kanal'],['st','Serial'],['cat','Kategori']]"><button @click="contentTab=t[0]" :class="contentTab===t[0]?'border-ink-900':'border-transparent text-ink-400'" class="px-4 py-2 text-sm font-semibold border-b-2" x-text="t[1]"></button></template></div>
+        <div x-show="contentTab==='ch'" class="bg-white rounded-xl border border-ink-100 overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Kanal</th><th class="text-left px-4 py-2">Penulis</th><th class="text-center px-4 py-2">Serial</th><th class="text-right px-4 py-2">Pelanggan</th><th class="text-left px-4 py-2">Status</th><th></th></tr></thead><tbody><template x-for="c in channels"><tr class="border-t border-ink-50"><td class="px-4 py-2.5 font-semibold" x-text="c.name"></td><td class="px-4 py-2.5" x-text="c.author"></td><td class="px-4 py-2.5 text-center" x-text="storiesOf(c.id).length"></td><td class="px-4 py-2.5 text-right" x-text="c.subs"></td><td class="px-4 py-2.5"><span x-html="badge('Aktif')"></span></td><td class="px-4 py-2.5 text-right text-xs"><button class="font-semibold text-gold-600">Detail</button> · <button class="font-semibold text-red-600">Nonaktifkan</button></td></tr></template></tbody></table></div>
+        <div x-show="contentTab==='st'" class="bg-white rounded-xl border border-ink-100 overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Serial</th><th class="text-left px-4 py-2">Kanal</th><th class="text-left px-4 py-2">Kategori</th><th class="text-center px-4 py-2">Ep.</th><th class="text-right px-4 py-2">Harga</th><th class="text-left px-4 py-2">Featured</th></tr></thead><tbody><template x-for="s in stories"><tr class="border-t border-ink-50"><td class="px-4 py-2.5 font-semibold" x-text="s.title"></td><td class="px-4 py-2.5" x-text="chOf(s).name"></td><td class="px-4 py-2.5" x-text="s.category"></td><td class="px-4 py-2.5 text-center" x-text="s.eps"></td><td class="px-4 py-2.5 text-right" x-text="s.price?rp(s.price):'Gratis'"></td><td class="px-4 py-2.5"><input type="checkbox" :checked="s.id===1"></td></tr></template></tbody></table></div>
+        <div x-show="contentTab==='cat'" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"><template x-for="c in categories"><div class="bg-white rounded-lg border border-ink-100 px-4 py-3 flex justify-between text-sm"><span x-text="c"></span><button class="text-xs text-gold-600 font-semibold">Edit</button></div></template><button class="border-2 border-dashed border-ink-200 rounded-lg px-4 py-3 text-sm text-ink-400">+ Kategori</button></div>
+      </section>
+
+      <!-- A USERS -->
+      <section x-show="page==='a-users'">
+        <div class="flex gap-3 mb-4"><input placeholder="Cari nama/email…" class="flex-1 bg-white border border-ink-100 rounded-lg px-3 py-2 text-sm"><select class="bg-white border border-ink-100 rounded-lg px-3 py-2 text-sm"><option>Semua role</option><option>Pembaca</option><option>Penulis</option><option>Editor</option><option>Admin Keuangan</option><option>Super Admin</option></select></div>
+        <div class="bg-white rounded-xl border border-ink-100 overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Nama</th><th class="text-left px-4 py-2">Email</th><th class="text-left px-4 py-2">Role</th><th class="text-left px-4 py-2">Status</th><th class="text-left px-4 py-2">Bergabung</th><th></th></tr></thead>
+        <tbody><template x-for="u in users"><tr class="border-t border-ink-50"><td class="px-4 py-2.5 font-semibold" x-text="u.name"></td><td class="px-4 py-2.5" x-text="u.email"></td><td class="px-4 py-2.5"><div class="flex flex-wrap gap-1"><template x-for="r in u.roles"><span class="text-[11px] bg-ink-50 rounded px-1.5 py-0.5" x-text="r"></span></template></div></td><td class="px-4 py-2.5"><span x-html="badge(u.status)"></span></td><td class="px-4 py-2.5 text-xs" x-text="u.joined"></td><td class="px-4 py-2.5 text-right text-xs"><button class="font-semibold text-gold-600">Atur role</button></td></tr></template></tbody></table></div>
+      </section>
+
+      <!-- A AUTHORS -->
+      <section x-show="page==='a-authors'">
+        <div class="grid md:grid-cols-2 gap-4"><template x-for="a in authorApps"><div class="bg-white rounded-xl border border-ink-100 p-5 text-sm">
+          <div class="flex justify-between"><div><div class="font-semibold" x-text="a.name"></div><div class="text-xs text-ink-400" x-text="a.email+' · diajukan '+a.date"></div></div><span x-html="badge(a.status)"></span></div>
+          <p class="mt-3 text-ink-600" x-text="a.pitch"></p>
+          <div class="text-xs mt-3 space-y-0.5 text-ink-500"><div>KTP: <span class="text-ink-800">terunggah (akses terbatas)</span></div><div>Rekening: <span class="text-ink-800" x-text="a.bank"></span></div><div>Contoh tulisan: <a class="text-gold-600 underline" href="#">naskah-contoh.pdf</a></div></div>
+          <div x-show="a.status==='Pending'" class="flex gap-2 mt-4"><button @click="a.status='Verified';log('Verifikasi penulis',a.name,'Pending','Verified','Dokumen lengkap');toast(a.name+' diverifikasi sebagai penulis')" class="bg-green-700 text-white rounded-lg px-3 py-1.5 text-xs font-semibold">Verifikasi</button><button @click="a.status='Rejected';toast('Pengajuan ditolak')" class="border border-red-300 text-red-600 rounded-lg px-3 py-1.5 text-xs font-semibold">Tolak</button></div>
+        </div></template></div>
+      </section>
+
+      <!-- A DEPOSITS -->
+      <section x-show="page==='a-deposits'">
+        <div class="grid xl:grid-cols-[1fr_380px] gap-5">
+          <div>
+            <div class="flex gap-1 mb-3 text-xs flex-wrap"><template x-for="s in ['Pending','Menunggu Transfer','Approved','Rejected','Expired']"><button @click="depFilter=s" :class="depFilter===s?'bg-ink-900 text-white':'bg-white border border-ink-100'" class="px-3 py-1.5 rounded-full font-semibold" x-text="s+' ('+deposits.filter(d=>d.status===s).length+')'"></button></template></div>
+            <div class="bg-white rounded-xl border border-ink-100 overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Referensi</th><th class="text-left px-4 py-2">Pembaca</th><th class="text-right px-4 py-2">Nominal</th><th class="text-left px-4 py-2">Diajukan</th><th class="text-left px-4 py-2">Status</th><th></th></tr></thead>
+            <tbody><template x-for="d in deposits.filter(d=>d.status===depFilter)"><tr class="border-t border-ink-50" :class="selDep&&selDep.ref===d.ref&&'bg-gold-50'"><td class="px-4 py-2.5 font-mono text-xs" x-text="d.ref"></td><td class="px-4 py-2.5" x-text="d.user"></td><td class="px-4 py-2.5 text-right font-semibold" x-text="rp(d.amount)"></td><td class="px-4 py-2.5 text-xs" x-text="d.date"></td><td class="px-4 py-2.5"><span x-html="badge(d.status)"></span></td><td class="px-4 py-2.5 text-right"><button @click="openDeposit(d)" class="text-xs font-semibold text-gold-600">Periksa</button></td></tr></template></tbody></table></div>
+          </div>
+          <div class="bg-white rounded-xl border border-ink-100 p-5 text-sm h-fit">
+            <template x-if="!selDep"><p class="text-ink-400 text-center py-10">Pilih pengajuan deposit.</p></template>
+            <template x-if="selDep"><div class="space-y-4">
+              <div><div class="text-xs text-ink-400">Referensi</div><div class="font-mono font-semibold" x-text="selDep.ref"></div></div>
+              <div class="grid grid-cols-2 gap-2 text-xs"><div class="bg-paper rounded p-2"><div class="text-ink-400">Pembaca</div><b x-text="selDep.user"></b></div><div class="bg-paper rounded p-2"><div class="text-ink-400">Nominal</div><b x-text="rp(selDep.amount)"></b></div><div class="bg-paper rounded p-2"><div class="text-ink-400">Diajukan</div><b x-text="selDep.date"></b></div><div class="bg-paper rounded p-2"><div class="text-ink-400">Rek. tujuan</div><b x-text="cfg.bank.bank+' '+cfg.bank.no"></b></div></div>
+              <div><div class="text-xs text-ink-400 mb-1">Bukti transfer</div>
+                <div class="bg-ink-50 rounded-lg p-4 font-mono text-[11px] leading-relaxed" x-show="selDep.proof"><div class="text-center font-bold">BUKTI TRANSFER</div><div class="border-t border-dashed border-ink-300 my-2"></div><div x-text="'Nominal : '+rp(selDep.amount)"></div><div x-text="'Ke      : '+cfg.bank.bank+' '+cfg.bank.no"></div><div x-text="'Berita  : '+selDep.ref"></div><div>Status  : BERHASIL</div></div>
+                <div x-show="!selDep.proof" class="text-xs text-ink-400 bg-paper rounded p-3">Belum ada bukti diunggah.</div>
+              </div>
+              <template x-if="selDep.status==='Pending'"><div class="space-y-3">
+                <div class="space-y-1.5"><div class="text-xs font-semibold text-ink-400">COCOKKAN DENGAN MUTASI REKENING</div><template x-for="(c,i) in ['Dana masuk di mutasi rekening','Nominal sesuai','Waktu transfer sesuai','Referensi tercantum / pengirim sesuai']"><label class="flex gap-2 text-xs"><input type="checkbox" x-model="depCheck[i]"><span x-text="c"></span></label></template></div>
+                <textarea x-model="depNote" rows="2" class="w-full border border-ink-100 rounded-lg p-2 text-xs" placeholder="Catatan verifikasi (wajib untuk reject)"></textarea>
+                <div class="grid grid-cols-2 gap-2"><button @click="approveDeposit()" :disabled="!depCheck.every(Boolean)" class="bg-green-700 text-white rounded-lg py-2 font-semibold disabled:opacity-40">Approve</button><button @click="rejectDeposit()" class="border border-red-300 text-red-600 rounded-lg py-2 font-semibold">Reject</button></div>
+                <p class="text-[11px] text-ink-400">Approve mengkreditkan wallet tepat satu kali, membuat ledger entry, dan mencatat audit log.</p>
+              </div></template>
+              <template x-if="selDep.status!=='Pending'"><div class="text-xs bg-paper rounded p-3"><span x-html="badge(selDep.status)"></span> <span class="ml-1" x-text="selDep.note||''"></span><div x-show="selDep.credited" class="mt-1 text-green-700">✓ Sudah dikreditkan ke wallet (tidak dapat diulang)</div></div></template>
+            </div></template>
+          </div>
+        </div>
+      </section>
+
+      <!-- A LEDGER -->
+      <section x-show="page==='a-ledger'">
+        <div class="grid sm:grid-cols-3 gap-4 mb-5">
+          <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="text-xs text-ink-400">Total saldo wallet (semua pembaca)</div><div class="font-display text-2xl font-semibold" x-text="rp(balance+otherBalances)"></div></div>
+          <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="text-xs text-ink-400">Akumulasi ledger</div><div class="font-display text-2xl font-semibold" x-text="rp(ledgerSum+otherBalances)"></div></div>
+          <div class="rounded-xl p-5" :class="ledgerSum===balance?'bg-green-50 border border-green-200':'bg-red-50 border border-red-200'"><div class="text-xs" x-text="'Rekonsiliasi'"></div><div class="font-semibold mt-1" :class="ledgerSum===balance?'text-green-700':'text-red-700'" x-text="ledgerSum===balance?'✓ Saldo konsisten dengan ledger':'✗ Selisih terdeteksi'"></div><button class="text-xs mt-1 underline">Jalankan rekonsiliasi</button></div>
+        </div>
+        <div class="flex justify-between mb-3"><input placeholder="Cari referensi / pengguna…" class="bg-white border border-ink-100 rounded-lg px-3 py-2 text-sm w-72"><button x-show="adminRole==='super'||adminRole==='finance'" @click="toast('Form adjustment memerlukan alasan + persetujuan Super Admin (prototipe)')" class="border border-ink-200 bg-white rounded-lg px-3 py-2 text-sm font-semibold">+ Adjustment berotorisasi</button></div>
+        <div class="bg-white rounded-xl border border-ink-100 overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Waktu</th><th class="text-left px-4 py-2">Referensi</th><th class="text-left px-4 py-2">Pengguna</th><th class="text-left px-4 py-2">Keterangan</th><th class="text-right px-4 py-2">Debit</th><th class="text-right px-4 py-2">Kredit</th><th class="text-right px-4 py-2">Saldo</th></tr></thead>
+        <tbody><template x-for="l in ledger"><tr class="border-t border-ink-50"><td class="px-4 py-2.5 text-xs whitespace-nowrap" x-text="l.date"></td><td class="px-4 py-2.5 font-mono text-xs" x-text="l.ref"></td><td class="px-4 py-2.5" x-text="l.user"></td><td class="px-4 py-2.5" x-text="l.desc"></td><td class="px-4 py-2.5 text-right text-red-600" x-text="l.type==='debit'?rp(l.amount):''"></td><td class="px-4 py-2.5 text-right text-green-700" x-text="l.type==='credit'?rp(l.amount):''"></td><td class="px-4 py-2.5 text-right" x-text="rp(l.after)"></td></tr></template></tbody></table></div>
+      </section>
+
+      <!-- A TRX -->
+      <section x-show="page==='a-trx'">
+        <div class="bg-white rounded-xl border border-ink-100 overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Referensi</th><th class="text-left px-4 py-2">Pembaca</th><th class="text-left px-4 py-2">Item</th><th class="text-right px-4 py-2">Harga (terkunci)</th><th class="text-left px-4 py-2">Entitlement</th><th class="text-left px-4 py-2">Status</th><th></th></tr></thead>
+        <tbody><template x-for="t in trx"><tr class="border-t border-ink-50"><td class="px-4 py-2.5"><div class="font-mono text-xs" x-text="t.ref"></div><div class="text-[11px] text-ink-400" x-text="t.date"></div></td><td class="px-4 py-2.5" x-text="t.user"></td><td class="px-4 py-2.5"><div x-text="t.item"></div><div class="text-xs text-ink-400" x-text="t.type"></div></td><td class="px-4 py-2.5 text-right" x-text="rp(t.amount)"></td><td class="px-4 py-2.5 text-xs" x-text="t.ent"></td><td class="px-4 py-2.5"><span x-html="badge(t.status)"></span></td><td class="px-4 py-2.5 text-right"><button x-show="t.status==='Berhasil'" @click="toast('Refund/adjustment: wajib alasan, tercatat di audit log (prototipe)')" class="text-xs font-semibold text-red-600">Refund</button></td></tr></template></tbody></table></div>
+      </section>
+
+      <!-- A REVENUE -->
+      <section x-show="page==='a-revenue'">
+        <div class="grid sm:grid-cols-3 gap-4 mb-5">
+          <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="text-xs text-ink-400">Nilai transaksi konten</div><div class="font-display text-2xl font-semibold" x-text="rp(revenue.reduce((a,r)=>a+r.gross,0))"></div></div>
+          <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="text-xs text-ink-400" x-text="'Bagian penulis ('+cfg.split+'%)'"></div><div class="font-display text-2xl font-semibold" x-text="rp(revenue.reduce((a,r)=>a+r.authorShare,0))"></div></div>
+          <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="text-xs text-ink-400" x-text="'Bagian GOBIO ('+(100-cfg.split)+'%)'"></div><div class="font-display text-2xl font-semibold" x-text="rp(revenue.reduce((a,r)=>a+r.gobioShare,0))"></div></div>
+        </div>
+        <div class="bg-white rounded-xl border border-ink-100 overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Transaksi</th><th class="text-left px-4 py-2">Item</th><th class="text-left px-4 py-2">Penulis</th><th class="text-right px-4 py-2">Nilai</th><th class="text-right px-4 py-2">Penulis</th><th class="text-right px-4 py-2">GOBIO</th><th class="text-left px-4 py-2">Status</th></tr></thead>
+        <tbody><template x-for="r in revenue"><tr class="border-t border-ink-50"><td class="px-4 py-2.5 font-mono text-xs" x-text="r.ref"></td><td class="px-4 py-2.5" x-text="r.item"></td><td class="px-4 py-2.5" x-text="r.author"></td><td class="px-4 py-2.5 text-right" x-text="rp(r.gross)"></td><td class="px-4 py-2.5 text-right" x-text="rp(r.authorShare)"></td><td class="px-4 py-2.5 text-right" x-text="rp(r.gobioShare)"></td><td class="px-4 py-2.5"><span x-html="badge(r.status)"></span></td></tr></template></tbody></table></div>
+      </section>
+
+      <!-- A PAYOUTS -->
+      <section x-show="page==='a-payouts'">
+        <div class="bg-white rounded-xl border border-ink-100 overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Referensi</th><th class="text-left px-4 py-2">Penulis</th><th class="text-left px-4 py-2">Rekening</th><th class="text-right px-4 py-2">Nominal</th><th class="text-left px-4 py-2">Status</th><th class="text-left px-4 py-2">Aksi</th></tr></thead>
+        <tbody><template x-for="p in payouts"><tr class="border-t border-ink-50 align-top"><td class="px-4 py-3"><div class="font-mono text-xs" x-text="p.ref"></div><div class="text-[11px] text-ink-400" x-text="p.date"></div></td><td class="px-4 py-3 font-semibold" x-text="p.author"></td><td class="px-4 py-3 text-xs" x-text="p.bank"></td><td class="px-4 py-3 text-right font-semibold" x-text="rp(p.amount)"></td><td class="px-4 py-3"><span x-html="badge(p.status)"></span><div x-show="p.paidRef" class="text-[11px] font-mono text-ink-400 mt-1" x-text="p.paidRef"></div></td>
+          <td class="px-4 py-3">
+            <button x-show="p.status==='Requested'" @click="p.status='Processing';log('Proses payout',p.ref,'Requested','Processing','');toast('Payout diproses')" class="text-xs bg-ink-900 text-white rounded px-3 py-1.5 font-semibold">Proses</button>
+            <div x-show="p.status==='Processing'" class="flex gap-1"><input x-model="p.tmpRef" placeholder="No. referensi transfer" class="border border-ink-100 rounded px-2 py-1 text-xs w-40"><label class="text-xs border rounded px-2 py-1 cursor-pointer">Bukti<input type="file" class="hidden"></label><button @click="markPaid(p)" class="text-xs bg-green-700 text-white rounded px-3 py-1.5 font-semibold">Tandai Paid</button></div>
+          </td></tr></template></tbody></table></div>
+      </section>
+
+      <!-- A REPORTS -->
+      <section x-show="page==='a-reports'">
+        <div class="flex flex-wrap gap-2 mb-5"><select class="bg-white border border-ink-100 rounded-lg px-3 py-2 text-sm"><option>Desember 2026</option><option>November 2026</option></select><template x-for="r in ['Deposit','Wallet ledger','Pembelian','Revenue share','Payout']"><button class="bg-white border border-ink-100 rounded-lg px-3 py-2 text-sm" x-text="'Export '+r+' (.xlsx)'"></button></template></div>
+        <div class="grid lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="font-semibold text-sm">Arus dana bulan ini</div>
+            <template x-for="b in [['Deposit masuk',1450000],['Pembelian konten',985000],['Bagian penulis',591000],['Bagian GOBIO',394000],['Payout dibayar',350000]]"><div class="mt-3"><div class="flex justify-between text-xs"><span x-text="b[0]"></span><b x-text="rp(b[1])"></b></div><div class="h-2 bg-ink-50 rounded mt-1"><div class="h-full rounded bg-ink-800" :style="'width:'+(b[1]/1450000*100)+'%'"></div></div></div></template>
+          </div>
+          <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="font-semibold text-sm">Serial terlaris</div><template x-for="(s,i) in stories.filter(s=>s.price).slice(0,5)"><div class="flex justify-between py-2 border-t border-ink-50 text-sm mt-1"><span x-text="(i+1)+'. '+s.title"></span><b x-text="(40-i*7)+' terjual'"></b></div></template></div>
+        </div>
+      </section>
+
+      <!-- A AUDIT -->
+      <section x-show="page==='a-audit'">
+        <div class="bg-white rounded-xl border border-ink-100 overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Waktu</th><th class="text-left px-4 py-2">Aktor</th><th class="text-left px-4 py-2">Aksi</th><th class="text-left px-4 py-2">Objek</th><th class="text-left px-4 py-2">Sebelum → Sesudah</th><th class="text-left px-4 py-2">Alasan</th></tr></thead>
+        <tbody><template x-for="a in audit"><tr class="border-t border-ink-50"><td class="px-4 py-2.5 text-xs whitespace-nowrap" x-text="a.date"></td><td class="px-4 py-2.5" x-text="a.actor"></td><td class="px-4 py-2.5 font-semibold" x-text="a.action"></td><td class="px-4 py-2.5 font-mono text-xs" x-text="a.obj"></td><td class="px-4 py-2.5 text-xs" x-text="a.before+' → '+a.after"></td><td class="px-4 py-2.5 text-xs text-ink-500" x-text="a.reason||'—'"></td></tr></template></tbody></table></div>
+      </section>
+
+      <!-- A CONFIG -->
+      <section x-show="page==='a-config'" class="max-w-4xl">
+        <div class="grid md:grid-cols-2 gap-5 text-sm">
+          <div class="bg-white rounded-xl border border-ink-100 p-5 space-y-3"><div class="font-semibold">Rekening tujuan deposit</div>
+            <label class="block">Bank<input x-model="cfg.bank.bank" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+            <label class="block">No. rekening<input x-model="cfg.bank.no" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+            <label class="block">Atas nama<input x-model="cfg.bank.name" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label></div>
+          <div class="bg-white rounded-xl border border-ink-100 p-5 space-y-3"><div class="font-semibold">Deposit</div>
+            <label class="block">Minimum deposit<input type="number" x-model.number="cfg.minDeposit" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+            <label class="block">Pilihan nominal (pisahkan koma)<input :value="cfg.depositOptions.join(',')" @change="cfg.depositOptions=$event.target.value.split(',').map(Number)" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+            <label class="block">Batas Pending → Expired (jam)<input type="number" x-model.number="cfg.expiryHours" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label></div>
+          <div class="bg-white rounded-xl border border-ink-100 p-5 space-y-3"><div class="font-semibold">Harga & langganan</div>
+            <label class="block">Harga langganan kanal<input type="number" x-model.number="cfg.subPrice" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+            <label class="block">Periode langganan (hari)<input type="number" x-model.number="cfg.subDays" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+            <label class="block">Pilihan harga serial<input :value="cfg.storyPrices.join(',')" @change="cfg.storyPrices=$event.target.value.split(',').map(Number)" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+            <p class="text-[11px] text-ink-400">Perubahan harga hanya berlaku untuk transaksi baru dan tercatat di audit log.</p></div>
+          <div class="bg-white rounded-xl border border-ink-100 p-5 space-y-3"><div class="font-semibold">Revenue & payout</div>
+            <label class="block">Bagian penulis (%)<input type="number" x-model.number="cfg.split" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+            <label class="block">Basis perhitungan<select x-model="cfg.basis" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"><option>Bruto</option><option>Neto</option></select></label>
+            <label class="block">Minimum payout<input type="number" x-model.number="cfg.minPayout" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+            <label class="block">Masa tahan pending → available (hari)<input type="number" value="7" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label></div>
+        </div>
+        <div class="mt-5 bg-gold-50 border border-gold-200 rounded-xl p-4 text-xs text-gold-700"><b>Menunggu keputusan founder:</b> harga langganan, harga serial, basis bruto/neto, minimum & pilihan deposit, batas expired, minimum payout, kebijakan refund/akun nonaktif, review hukum model saldo.</div>
+        <button @click="log('Ubah konfigurasi','settings','—','disimpan','Penyesuaian parameter');toast('Konfigurasi disimpan & tercatat di audit log')" class="mt-4 bg-ink-900 text-white rounded-lg px-5 py-2.5 text-sm font-semibold">Simpan konfigurasi</button>
+      </section>
+    </div>
+  </div>
+</div>
+</template>
+
+<!-- ============ CHECKOUT MODAL ============ -->
+<div x-show="co.open" class="fixed inset-0 z-[60] bg-ink-900/50 grid place-items-center p-4" @click.self="co.open=false">
+  <div class="bg-white rounded-2xl w-full max-w-md p-6" x-show="co.open" x-transition>
+    <h3 class="font-display text-2xl font-semibold" x-text="co.type==='sub'?'Langganan kanal':'Beli serial'"></h3>
+    <p class="text-sm text-ink-500 mt-1" x-text="co.type==='sub'?('Kanal '+(co.ch?co.ch.name:'')+' · '+cfg.subDays+' hari · akses semua serial premium'):('“'+(co.st?co.st.title:'')+'” · akses permanen')"></p>
+    <template x-if="co.already"><div class="mt-4 bg-green-50 text-green-800 text-sm rounded-lg p-3">Anda sudah memiliki akses melalui <b x-text="co.already"></b>. Saldo tidak akan dipotong.</div></template>
+    <div class="bg-paper rounded-xl p-4 mt-4 text-sm space-y-1.5">
+      <div class="flex justify-between"><span class="text-ink-500">Harga</span><b x-text="rp(co.price)"></b></div>
+      <div class="flex justify-between"><span class="text-ink-500">Saldo Anda</span><span x-text="rp(balance)"></span></div>
+      <div class="flex justify-between border-t border-ink-100 pt-1.5"><span class="text-ink-500">Saldo setelah</span><b :class="balance<co.price&&'text-red-600'" x-text="rp(balance-co.price)"></b></div>
+    </div>
+    <template x-if="balance<co.price"><div class="mt-4"><p class="text-sm text-red-600">Saldo tidak cukup. Isi saldo terlebih dahulu.</p><button @click="co.open=false;area='public';go('wallet')" class="mt-3 w-full bg-ink-900 text-white rounded-lg py-2.5 text-sm font-semibold">Ke halaman Deposit</button></div></template>
+    <template x-if="balance>=co.price&&!co.already"><button @click="confirmBuy()" class="mt-5 w-full bg-gold-400 text-ink-900 rounded-lg py-2.5 text-sm font-semibold">Konfirmasi & bayar dengan saldo</button></template>
+    <button @click="co.open=false" class="mt-2 w-full text-sm text-ink-400 py-2">Batal</button>
+  </div>
+</div>
+
+<!-- toast -->
+<div x-show="toastMsg" x-transition class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-ink-900 text-white text-sm px-4 py-2.5 rounded-full shadow-lg" x-text="toastMsg"></div>
+
+<script>
+function app(){
+  const P={home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',book:'<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.2"/>',library:'<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5 3.8-1 3 15.5-3.8 1z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.5.5 4 2.5 4 5.5"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',unlock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',check:'<path d="m5 12 5 5 9-10"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',file:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',coins:'<circle cx="9" cy="9" r="6"/><path d="M15.5 9.5a6 6 0 1 1-6 6"/>',cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',plus:'<path d="M12 5v14M5 12h14"/>',layers:'<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',arrowL:'<path d="M15 6l-6 6 6 6"/>',arrowR:'<path d="m9 6 6 6-6 6"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',inbox:'<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>'};
+  const pool=['Awal Mula','Rumah di Ujung Desa','Nasihat Bapak','Kota yang Asing','Pekerjaan Pertama','Hutang Budi','Musim Kemarau','Jalan Berliku','Titik Balik','Orang-Orang Baik','Pulang','Yang Tersisa','Warisan','Catatan Akhir','Epilog'];
+  const today='4 Des 2026';
+  return {
+    area:'public', page:'home', adminRole:'super', loggedIn:true,
+    user:{name:'Nadia Putri',email:'nadia.putri@mail.com'},
+    balance:50000, otherBalances:1235000,
+    q:'', filterCat:'', filterAccess:'', authMode:'login', libTab:'progress', fontSize:19,
+    selSt:1, selCh:1, readEp:1, epFilter:'Semua', revFilter:'Submitted', rev:null, revNote:'', pubMode:'now',
+    contentTab:'ch', depFilter:'Pending', selDep:null, depNote:'', depCheck:[false,false,false,false],
+    depStep:1, depAmount:100000, curDep:null, proofName:'', poAmount:200000, edId:null, toastMsg:'',
+    seq:30,
+    cfg:{bank:{bank:'BCA',no:'000 000 0000',name:'PT GOBIO Indonesia (contoh)'},depositOptions:[30000,50000,100000,200000],minDeposit:20000,expiryHours:24,subPrice:30000,subDays:30,storyPrices:[5000,10000,15000,20000],split:60,basis:'Bruto',minPayout:100000},
+    categories:['Biografi','Memoar','Tokoh Inspiratif','Bisnis & Karier','Pendidikan','Pengabdian','Sejarah Keluarga','Spiritual'],
+    channels:[
+      {id:1,name:'Catatan Perantau',author:'Raka Wijaya',color:'#8A5A2B',subs:'1.240',bio:'Menulis kisah para perantau dan pekerja yang membangun hidup dari nol, dari lantai pabrik sampai ruang rapat.'},
+      {id:2,name:'Ruang Kenang',author:'Sekar Ayuningtyas',color:'#7A4E7E',subs:'2.105',bio:'Memoar keluarga, surat-surat lama, dan perempuan-perempuan tangguh yang jarang tercatat sejarah.'},
+      {id:3,name:'Jejak Pengabdian',author:'Bima Pratama',color:'#2F5D50',subs:'890',bio:'Kisah abdi negara, tenaga medis, dan relawan yang memilih jalan pengabdian.'},
+      {id:4,name:'Kelas Kehidupan',author:'Laras Kinanti',color:'#B5532F',subs:'1.512',bio:'Guru, murid, dan sekolah-sekolah kecil yang mengubah nasib satu kampung.'},
+      {id:5,name:'Silsilah',author:'Dimas Nugroho',color:'#3E5C8A',subs:'430',bio:'Menelusuri arsip, foto lama, dan cerita lisan untuk menyusun sejarah keluarga.'}],
+    stories:[
+      {id:1,ch:1,title:'Dari Pabrik ke Podium',category:'Bisnis & Karier',eps:12,freeEps:2,price:15000,reads:'18,4 rb',readsN:18400,g:['#8A5A2B','#2B1A0E'],synopsis:'Seorang buruh sif malam menabung upah di kaleng biskuit, kuliah di kelas malam, lalu membangun usaha sendiri. Kisah jatuh-bangun yang ditulis dari catatan harian dan wawancara keluarga.',titles:['Peluit Pergantian Sif','Kaleng Biskuit Berisi Upah','Kelas Malam','Lembur dan Skripsi','Toko Kecil di Gang Sempit','Pinjaman Pertama','Musim Paceklik','Bangkit Lagi','Kontrak Besar','Podium Itu','Pulang ke Pabrik','Catatan Penutup']},
+      {id:2,ch:2,title:'Surat-Surat untuk Ibu',category:'Memoar',eps:9,freeEps:3,price:10000,reads:'24,1 rb',readsN:24100,g:['#7A4E7E','#2A1730'],synopsis:'Tiga puluh tahun surat yang tak pernah dikirim, ditemukan di lemari jati setelah Ibu berpulang. Setiap surat membuka satu babak hidup keluarga.'},
+      {id:3,ch:3,title:'Seragam dan Sumpah',category:'Pengabdian',eps:15,freeEps:2,price:20000,reads:'11,7 rb',readsN:11700,g:['#2F5D50','#0F2620'],synopsis:'Dari anak petani di lereng gunung hingga perwira yang bertugas di perbatasan. Tentang disiplin, kehilangan, dan arti pulang.'},
+      {id:4,ch:2,title:'Warung yang Menyekolahkan Tujuh Anak',category:'Tokoh Inspiratif',eps:6,freeEps:6,price:0,reads:'31,9 rb',readsN:31900,g:['#C08A2E','#4A2E08'],synopsis:'Sebuah warung nasi di pinggir terminal dan seorang ibu yang menghitung uang receh menjadi tujuh ijazah sarjana.'},
+      {id:5,ch:4,title:'Guru di Ujung Jalan Setapak',category:'Pendidikan',eps:10,freeEps:2,price:10000,reads:'9,3 rb',readsN:9300,g:['#B5532F','#3A1408'],synopsis:'Dua jam berjalan kaki setiap pagi demi dua belas murid. Catatan seorang guru honorer di sekolah paling ujung kabupaten.'},
+      {id:6,ch:1,title:'Benih Kopi Lereng Ungaran',category:'Bisnis & Karier',eps:8,freeEps:2,price:5000,reads:'6,2 rb',readsN:6200,g:['#5B3A29','#1C110A'],synopsis:'Petani kopi yang menolak menjual kebun warisannya, lalu membangun merek kopi desa bersama para tetangga.'},
+      {id:7,ch:5,title:'Arsip Keluarga Darmo',category:'Sejarah Keluarga',eps:7,freeEps:1,price:10000,reads:'3,8 rb',readsN:3800,g:['#3E5C8A','#111B2E'],synopsis:'Sebuah koper berisi foto, akta, dan surat dari tiga generasi. Penulis merangkainya menjadi satu kisah keluarga yang utuh.'},
+      {id:8,ch:1,title:'Jejak di Tanah Rantau',category:'Biografi',eps:4,freeEps:2,price:15000,reads:'1,1 rb',readsN:1100,g:['#6E4B3A','#21140D'],synopsis:'Serial baru: perjalanan seorang anak desa yang merantau ke Batam, Jakarta, lalu pulang membawa sesuatu yang tak terduga.'}],
+    subs:[{ch:2,start:'20 Nov 2026',end:'20 Des 2026'}],
+    purchases:[3], progress:{1:2,3:6,2:4}, bookmarks:[4,5],
+    deposits:[
+      {ref:'GB-DEP-20261118-0004',user:'Nadia Putri',amount:50000,date:'18 Nov 2026 09:12',status:'Approved',proof:true,credited:true,note:'Sesuai mutasi BCA 18/11'},
+      {ref:'GB-DEP-20261120-0009',user:'Nadia Putri',amount:50000,date:'20 Nov 2026 13:40',status:'Approved',proof:true,credited:true,note:'Sesuai mutasi'},
+      {ref:'GB-DEP-20261203-0021',user:'Fajar Hidayat',amount:100000,date:'3 Des 2026 20:05',status:'Pending',proof:true},
+      {ref:'GB-DEP-20261204-0023',user:'Wulan Sari',amount:50000,date:'4 Des 2026 06:02',status:'Pending',proof:true},
+      {ref:'GB-DEP-20261130-0017',user:'Andi Saputra',amount:200000,date:'30 Nov 2026 11:21',status:'Rejected',proof:true,note:'Nominal di bukti Rp150.000, tidak sesuai pengajuan'},
+      {ref:'GB-DEP-20261126-0014',user:'Maya Lestari',amount:100000,date:'26 Nov 2026 08:30',status:'Expired',proof:false,note:'Tidak ada bukti dalam 24 jam'}],
+    ledger:[
+      {date:'20 Nov 2026 14:02',ref:'GB-TRX-20261120-0011',user:'Nadia Putri',desc:'Langganan kanal Ruang Kenang (30 hari)',type:'debit',amount:30000,after:50000},
+      {date:'20 Nov 2026 13:55',ref:'GB-DEP-20261120-0009',user:'Nadia Putri',desc:'Deposit disetujui',type:'credit',amount:50000,after:80000},
+      {date:'19 Nov 2026 21:10',ref:'GB-TRX-20261119-0007',user:'Nadia Putri',desc:'Beli serial Seragam dan Sumpah',type:'debit',amount:20000,after:30000},
+      {date:'18 Nov 2026 10:01',ref:'GB-DEP-20261118-0004',user:'Nadia Putri',desc:'Deposit disetujui',type:'credit',amount:50000,after:50000}],
+    trx:[
+      {ref:'GB-TRX-20261203-0031',user:'Fajar Hidayat',item:'Dari Pabrik ke Podium',type:'Pembelian serial',amount:15000,date:'3 Des 2026',status:'Berhasil',ent:'Permanen'},
+      {ref:'GB-TRX-20261202-0028',user:'Wulan Sari',item:'Kanal Catatan Perantau',type:'Langganan kanal',amount:30000,date:'2 Des 2026',status:'Berhasil',ent:'s.d. 1 Jan 2027'},
+      {ref:'GB-TRX-20261120-0011',user:'Nadia Putri',item:'Kanal Ruang Kenang',type:'Langganan kanal',amount:30000,date:'20 Nov 2026',status:'Berhasil',ent:'s.d. 20 Des 2026'},
+      {ref:'GB-TRX-20261119-0007',user:'Nadia Putri',item:'Seragam dan Sumpah',type:'Pembelian serial',amount:20000,date:'19 Nov 2026',status:'Berhasil',ent:'Permanen'}],
+    revenue:[
+      {ref:'GB-TRX-20261203-0031',date:'3 Des 2026',item:'Dari Pabrik ke Podium',author:'Raka Wijaya',gross:15000,authorShare:9000,gobioShare:6000,status:'Pending'},
+      {ref:'GB-TRX-20261202-0028',date:'2 Des 2026',item:'Langganan Catatan Perantau',author:'Raka Wijaya',gross:30000,authorShare:18000,gobioShare:12000,status:'Pending'},
+      {ref:'GB-TRX-20261120-0011',date:'20 Nov 2026',item:'Langganan Ruang Kenang',author:'Sekar Ayuningtyas',gross:30000,authorShare:18000,gobioShare:12000,status:'Available'},
+      {ref:'GB-TRX-20261119-0007',date:'19 Nov 2026',item:'Seragam dan Sumpah',author:'Bima Pratama',gross:20000,authorShare:12000,gobioShare:8000,status:'Available'},
+      {ref:'GB-TRX-20261112-0003',date:'12 Nov 2026',item:'Benih Kopi Lereng Ungaran',author:'Raka Wijaya',gross:5000,authorShare:3000,gobioShare:2000,status:'Available'}],
+    earn:{pending:27000,available:412000,paid:150000},
+    payouts:[
+      {ref:'GB-PO-20261202-0005',author:'Sekar Ayuningtyas',bank:'Mandiri •••• 8810',amount:200000,date:'2 Des 2026',status:'Requested'},
+      {ref:'GB-PO-20261128-0004',author:'Laras Kinanti',bank:'BRI •••• 1203',amount:150000,date:'28 Nov 2026',status:'Processing'},
+      {ref:'GB-PO-20261115-0003',author:'Raka Wijaya',bank:'BCA •••• 4521',amount:150000,date:'15 Nov 2026',status:'Paid',paidRef:'TRF-151126-88812'}],
+    eps:[
+      {id:1,author:'Raka Wijaya',story:'Dari Pabrik ke Podium',no:12,title:'Catatan Penutup',status:'Draft',access:'Premium',words:1840,updated:'3 Des 2026'},
+      {id:2,author:'Raka Wijaya',story:'Dari Pabrik ke Podium',no:11,title:'Pulang ke Pabrik',status:'Submitted',access:'Premium',words:2210,updated:'2 Des 2026'},
+      {id:3,author:'Raka Wijaya',story:'Jejak di Tanah Rantau',no:5,title:'Pelabuhan Batu Ampar',status:'Revision',access:'Premium',words:1975,updated:'1 Des 2026',note:'Dialog di pelabuhan terlalu panjang, mohon dipadatkan. Pastikan nama tempat konsisten dengan episode 3.'},
+      {id:4,author:'Raka Wijaya',story:'Jejak di Tanah Rantau',no:4,title:'Kontrakan Tiga Petak',status:'Scheduled',access:'Premium',words:2050,updated:'30 Nov 2026',schedule:'6 Des 2026 19:00'},
+      {id:5,author:'Raka Wijaya',story:'Benih Kopi Lereng Ungaran',no:8,title:'Panen Pertama Bersama',status:'Published',access:'Premium',words:1890,updated:'25 Nov 2026'},
+      {id:6,author:'Sekar Ayuningtyas',story:'Surat-Surat untuk Ibu',no:9,title:'Surat Terakhir',status:'Submitted',access:'Premium',words:2400,updated:'3 Des 2026'},
+      {id:7,author:'Laras Kinanti',story:'Guru di Ujung Jalan Setapak',no:10,title:'Ujian di Bawah Hujan',status:'Submitted',access:'Premium',words:1760,updated:'4 Des 2026'},
+      {id:8,author:'Dimas Nugroho',story:'Arsip Keluarga Darmo',no:7,title:'Akta yang Hilang',status:'Rejected',access:'Premium',words:1500,updated:'27 Nov 2026',note:'Memuat data pribadi pihak ketiga tanpa izin. Silakan revisi dan ajukan sebagai episode baru.'}],
+    users:[
+      {name:'Nadia Putri',email:'nadia.putri@mail.com',roles:['Pembaca'],status:'Aktif',joined:'10 Nov 2026'},
+      {name:'Raka Wijaya',email:'raka.w@mail.com',roles:['Pembaca','Penulis'],status:'Aktif',joined:'2 Okt 2026'},
+      {name:'Sekar Ayuningtyas',email:'sekar.a@mail.com',roles:['Pembaca','Penulis'],status:'Aktif',joined:'5 Okt 2026'},
+      {name:'Dewi Rahayu',email:'dewi@gobio.web.id',roles:['Editor'],status:'Aktif',joined:'1 Okt 2026'},
+      {name:'Yoga Prasetyo',email:'yoga@gobio.web.id',roles:['Admin Keuangan'],status:'Aktif',joined:'1 Okt 2026'},
+      {name:'Sari Wulandari',email:'sari@gobio.web.id',roles:['Super Admin'],status:'Aktif',joined:'1 Okt 2026'},
+      {name:'Andi Saputra',email:'andi.s@mail.com',roles:['Pembaca'],status:'Ditangguhkan',joined:'21 Nov 2026'}],
+    authorApps:[
+      {name:'Hendra Kusuma',email:'hendra.k@mail.com',date:'2 Des 2026',status:'Pending',bank:'BNI •••• 7712',pitch:'Ingin menulis serial tentang perjalanan karier sebagai perawat di puskesmas terpencil.'},
+      {name:'Rini Astuti',email:'rini.a@mail.com',date:'3 Des 2026',status:'Pending',bank:'BSI •••• 0098',pitch:'Memoar tentang membesarkan usaha batik keluarga di Pekalongan selama tiga generasi.'}],
+    audit:[
+      {date:'20 Nov 2026 13:55',actor:'Yoga (Keuangan)',action:'Approve deposit',obj:'GB-DEP-20261120-0009',before:'Pending',after:'Approved · +Rp50.000',reason:'Sesuai mutasi'},
+      {date:'30 Nov 2026 12:00',actor:'Yoga (Keuangan)',action:'Reject deposit',obj:'GB-DEP-20261130-0017',before:'Pending',after:'Rejected',reason:'Nominal tidak sesuai'},
+      {date:'15 Nov 2026 16:20',actor:'Yoga (Keuangan)',action:'Payout paid',obj:'GB-PO-20261115-0003',before:'Processing',after:'Paid',reason:'TRF-151126-88812'},
+      {date:'1 Nov 2026 09:00',actor:'Sari (Super Admin)',action:'Ubah harga',obj:'subscription_plan',before:'Rp25.000',after:'Rp30.000',reason:'Keputusan founder'}],
+    sampleText:[
+      'Pagi itu kabut belum turun dari bukit ketika ia menutup pintu rumah untuk terakhir kalinya sebagai anak yang tinggal. Di tangannya hanya ada tas kain, dua potong baju, dan selembar kertas berisi alamat yang ditulis tangan oleh pamannya.',
+      'Ia ingat betul bagaimana ibunya tidak menangis di depan pintu. Perempuan itu hanya merapikan kerah bajunya, menyelipkan uang yang dilipat kecil ke saku, lalu berkata pelan, “Kalau capek, pulang. Rumah ini tidak ke mana-mana.”',
+      'Kalimat itu yang kelak ia ulang-ulang di kepala setiap kali bus malam berhenti di terminal yang asing, setiap kali gaji pertama ternyata tidak cukup untuk sebulan, setiap kali ia ingin menyerah tetapi malu untuk pulang dengan tangan kosong.',
+      'Bertahun-tahun kemudian, ketika ia duduk di depan saya untuk wawancara ketiga, ia mengeluarkan kertas alamat yang sama. Lipatannya sudah hampir putus, tintanya pudar. “Ini yang membuat saya tidak tersesat,” katanya, “bukan alamatnya, tapi orang yang menuliskannya.”',
+      'Dari situlah kisah ini dimulai: bukan dari keberhasilan, melainkan dari keberanian kecil untuk berangkat, dan dari orang-orang yang diam-diam memastikan ia selalu punya jalan pulang.'],
+    authorMenu:[{h:'UTAMA'},{k:'au-dash',l:'Ringkasan & Statistik',i:'chart'},{k:'au-profile',l:'Profil Penulis',i:'user'},{h:'KONTEN'},{k:'au-channels',l:'Kanal Saya',i:'layers'},{k:'au-stories',l:'Serial',i:'book'},{k:'au-episodes',l:'Episode & Naskah',i:'edit'},{h:'KEUANGAN'},{k:'au-earnings',l:'Pendapatan',i:'coins'},{k:'au-payout',l:'Pencairan',i:'cash'}],
+    get adminMenu(){ const self=this; return [
+      {k:'a-dash',l:'Dashboard',i:'grid',g:'Umum',r:['super','editor','finance']},
+      {k:'a-editorial',l:'Antrean Editorial',i:'inbox',g:'Konten',r:['super','editor'],b:()=>self.eps.filter(e=>e.status==='Submitted').length},
+      {k:'a-content',l:'Kanal, Serial & Kategori',i:'layers',g:'Konten',r:['super','editor']},
+      {k:'a-users',l:'Pengguna & Role',i:'users',g:'Pengguna',r:['super']},
+      {k:'a-authors',l:'Verifikasi Penulis',i:'shield',g:'Pengguna',r:['super'],b:()=>self.authorApps.filter(a=>a.status==='Pending').length},
+      {k:'a-deposits',l:'Verifikasi Deposit',i:'wallet',g:'Keuangan',r:['super','finance'],b:()=>self.deposits.filter(d=>d.status==='Pending').length},
+      {k:'a-ledger',l:'Wallet & Ledger',i:'list',g:'Keuangan',r:['super','finance']},
+      {k:'a-trx',l:'Transaksi & Entitlement',i:'file',g:'Keuangan',r:['super','finance']},
+      {k:'a-revenue',l:'Revenue Sharing',i:'coins',g:'Keuangan',r:['super','finance']},
+      {k:'a-payouts',l:'Payout Penulis',i:'cash',g:'Keuangan',r:['super','finance'],b:()=>self.payouts.filter(p=>p.status==='Requested').length},
+      {k:'a-reports',l:'Laporan',i:'chart',g:'Keuangan',r:['super','finance']},
+      {k:'a-audit',l:'Audit Log',i:'clock',g:'Keuangan',r:['super','finance']},
+      {k:'a-config',l:'Konfigurasi',i:'settings',g:'Sistem',r:['super']}]; },
+
+    // ---------- getters ----------
+    get st(){return this.stories.find(s=>s.id===this.selSt)},
+    get ch(){return this.channels.find(c=>c.id===this.selCh)},
+    get myEps(){return this.eps.filter(e=>e.author==='Raka Wijaya')},
+    get edEp(){return this.eps.find(e=>e.id===this.edId)||null},
+    get myDeposits(){return this.deposits.filter(d=>d.user===this.user.name)},
+    get ledgerSum(){return this.ledger.filter(l=>l.user===this.user.name).reduce((a,l)=>a+(l.type==='credit'?l.amount:-l.amount),0)},
+    get filtered(){const q=this.q.toLowerCase();return this.stories.filter(s=>(!this.filterCat||s.category===this.filterCat)&&(!this.filterAccess||(this.filterAccess==='free'?s.price===0:s.price>0))&&(!q||(s.title+' '+this.chOf(s).author+' '+s.synopsis+' '+s.category).toLowerCase().includes(q)))},
+
+    // ---------- helpers ----------
+    ic(n,c='w-5 h-5'){return `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n]||''}</svg>`},
+    rp(n){return 'Rp'+(n||0).toLocaleString('id-ID')},
+    initials(n){return n.split(' ').map(x=>x[0]).slice(0,2).join('')},
+    chOf(s){return this.channels.find(c=>c.id===s.ch)},
+    storiesOf(id){return this.stories.filter(s=>s.ch===id)},
+    coverStyle(s){return `background:linear-gradient(160deg,${s.g[0]},${s.g[1]})`},
+    episodesOf(s){return Array.from({length:s.eps},(_,i)=>({no:i+1,title:(s.titles&&s.titles[i])||pool[i%pool.length],free:i<s.freeEps,min:6+(i*5)%9}))},
+    subOf(ch){return this.subs.find(x=>x.ch===ch)},
+    subActive(ch){return !!this.subOf(ch)},
+    hasAccess(s){return this.purchases.includes(s.id)||this.subActive(s.ch)},
+    accessLabel(s){return this.purchases.includes(s.id)?'SUDAH DIBELI':'VIA LANGGANAN'},
+    canRead(s,e){return e.free||(this.loggedIn&&this.hasAccess(s))},
+    badge(s){const m={Draft:'bg-ink-100 text-ink-600',Submitted:'bg-blue-50 text-blue-700',Revision:'bg-orange-50 text-orange-700',Approved:'bg-teal-50 text-teal-700',Scheduled:'bg-purple-50 text-purple-700',Published:'bg-green-50 text-green-700',Rejected:'bg-red-50 text-red-700',Pending:'bg-amber-50 text-amber-700','Menunggu Transfer':'bg-ink-100 text-ink-600',Expired:'bg-ink-100 text-ink-500',Aktif:'bg-green-50 text-green-700',Berhasil:'bg-green-50 text-green-700',Available:'bg-green-50 text-green-700',Paid:'bg-green-50 text-green-700',Requested:'bg-amber-50 text-amber-700',Processing:'bg-blue-50 text-blue-700',Verified:'bg-green-50 text-green-700',Ditangguhkan:'bg-red-50 text-red-700',Ongoing:'bg-blue-50 text-blue-700',Refund:'bg-red-50 text-red-700'};const lbl={Submitted:'Submitted',Revision:'Revisi',Pending:'Pending / Review'}[s]||s;return `<span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded ${m[s]||'bg-ink-100'}">${lbl}</span>`},
+    storyCard(s){const c=this.chOf(s);const lock=s.price>0?(this.hasAccess(s)?'<span class="absolute top-2 right-2 text-[10px] font-bold bg-green-500 text-white px-1.5 py-0.5 rounded">AKSES</span>':'<span class="absolute top-2 right-2 text-[10px] font-bold bg-gold-400 text-ink-900 px-1.5 py-0.5 rounded">PREMIUM</span>'):'<span class="absolute top-2 right-2 text-[10px] font-bold bg-white text-ink-900 px-1.5 py-0.5 rounded">GRATIS</span>';
+      return `<div class="group"><div class="cover aspect-[2/3] rounded-md shadow-md group-hover:shadow-xl group-hover:-translate-y-1 transition" style="background:linear-gradient(160deg,${s.g[0]},${s.g[1]})"><div class="absolute inset-0 p-3 flex flex-col justify-between text-white"><span class="text-[8px] tracking-[.25em] opacity-70">GOBIO STORY</span><span class="font-display text-lg leading-tight">${s.title}</span><span class="text-[10px] opacity-80">${c.author}</span></div>${lock}</div><div class="mt-2"><div class="text-sm font-semibold leading-snug line-clamp-2">${s.title}</div><div class="text-xs text-ink-400">${s.category} · ${s.eps} ep</div></div></div>`},
+    footerHtml(){return `<footer class="bg-ink-900 text-ink-300 mt-12"><div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-4 gap-8 text-sm"><div><div class="font-display text-2xl text-white font-bold">GOBIO <span class="text-xs tracking-[.2em] text-gold-300 font-sans">STORY</span></div><p class="mt-2 text-xs leading-relaxed">Platform cerita nonfiksi berseri. Bagian dari GOBIO — jasa penulisan biografi & profil perusahaan.</p></div><div><div class="text-white font-semibold mb-2">Jelajah</div><div class="space-y-1 text-xs"><div>Cerita Terbaru</div><div>Populer</div><div>Kategori</div><div>Penulis</div></div></div><div><div class="text-white font-semibold mb-2">GOBIO</div><div class="space-y-1 text-xs"><div>Tentang Kami</div><div>Layanan Biografi & Paket</div><div>Jadi Penulis</div><div>Artikel Panduan</div></div></div><div><div class="text-white font-semibold mb-2">Bantuan</div><div class="space-y-1 text-xs"><div>Cara Deposit</div><div>Syarat & Ketentuan</div><div>Kebijakan Privasi</div><div>Kontak</div></div></div></div><div class="border-t border-ink-800 text-center text-xs py-4">GOBIO © 2026</div></footer>`},
+    toast(m){this.toastMsg=m;clearTimeout(this._t);this._t=setTimeout(()=>this.toastMsg='',2800)},
+    ref(t){this.seq++;return `GB-${t}-20261204-${String(this.seq).padStart(4,'0')}`},
+    now(){const d=new Date();return today+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')},
+    log(action,obj,before,after,reason){const actor={super:'Sari (Super Admin)',editor:'Dewi (Editor)',finance:'Yoga (Keuangan)'}[this.adminRole];this.audit.unshift({date:this.now(),actor,action,obj,before,after,reason})},
+
+    // ---------- navigation ----------
+    setArea(a){this.area=a;this.page={public:'home',author:'au-dash',admin:'a-dash'}[a];window.scrollTo(0,0)},
+    go(p,o={}){if(o.st)this.selSt=o.st;if(o.ch)this.selCh=o.ch;if('ep' in o)this.edId=o.ep;if(['wallet','library'].includes(p)&&!this.loggedIn){this.authMode='login';p='auth'}this.page=p;window.scrollTo(0,0)},
+    checkAdminPage(){const m=this.adminMenu.find(m=>m.k===this.page);if(!m||!m.r.includes(this.adminRole))this.page='a-dash';this.rev=null;this.selDep=null},
+    openRead(s,n){this.selSt=s.id;this.readEp=n;if(this.loggedIn&&this.canRead(s,this.episodesOf(s)[n-1]))this.progress[s.id]=n;this.page='read';window.scrollTo(0,0)},
+    toggleBookmark(id){if(!this.loggedIn)return this.go('auth');const i=this.bookmarks.indexOf(id);i>-1?this.bookmarks.splice(i,1):this.bookmarks.push(id);this.toast(i>-1?'Dihapus dari bookmark':'Disimpan ke bookmark')},
+
+    // ---------- purchase ----------
+    co:{open:false,type:'',st:null,ch:null,price:0,already:''},
+    openCheckout(type,st,ch){if(!this.loggedIn){this.authMode='login';return this.go('auth')}
+      let already='';if(type==='buy'){if(this.purchases.includes(st.id))already='pembelian serial';else if(this.subActive(st.ch))already='langganan kanal aktif'}
+      this.co={open:true,type,st,ch,price:type==='sub'?this.cfg.subPrice:st.price,already}},
+    confirmBuy(){const c=this.co;if(this.balance<c.price)return;const ref=this.ref('TRX');
+      // atomic: debit + trx + entitlement + revenue share
+      this.balance-=c.price;
+      const item=c.type==='sub'?'Kanal '+c.ch.name:c.st.title;const author=c.type==='sub'?c.ch.author:this.chOf(c.st).author;
+      this.ledger.unshift({date:this.now(),ref,user:this.user.name,desc:(c.type==='sub'?'Langganan ':'Beli serial ')+item,type:'debit',amount:c.price,after:this.balance});
+      let ent='Permanen';
+      if(c.type==='sub'){const ex=this.subOf(c.ch.id);if(ex){ex.end='19 Jan 2027';ent='diperpanjang s.d. 19 Jan 2027'}else{this.subs.push({ch:c.ch.id,start:today,end:'3 Jan 2027'});ent='s.d. 3 Jan 2027'}}else this.purchases.push(c.st.id);
+      this.trx.unshift({ref,user:this.user.name,item,type:c.type==='sub'?'Langganan kanal':'Pembelian serial',amount:c.price,date:today,status:'Berhasil',ent});
+      const a=Math.round(c.price*this.cfg.split/100);this.revenue.unshift({ref,date:today,item,author,gross:c.price,authorShare:a,gobioShare:c.price-a,status:'Pending'});
+      if(author==='Raka Wijaya')this.earn.pending+=a;
+      this.co.open=false;this.toast('Berhasil! Akses premium aktif · '+ref)},
+
+    // ---------- deposit ----------
+    createDeposit(){if(this.depAmount<this.cfg.minDeposit)return this.toast('Minimum deposit '+this.rp(this.cfg.minDeposit));this.curDep={ref:this.ref('DEP'),user:this.user.name,amount:this.depAmount,date:this.now(),status:'Menunggu Transfer',proof:false};this.deposits.unshift(this.curDep);this.proofName='';this.depStep=2},
+    submitProof(){this.curDep.proof=true;this.curDep.status='Pending';this.depStep=1;this.toast('Bukti terkirim. Status: Pending / Under Review — saldo belum berubah')},
+    openDeposit(d){this.selDep=d;this.depNote='';this.depCheck=[false,false,false,false];this.depFilter=d.status;this.page='a-deposits'},
+    approveDeposit(){const d=this.selDep;if(d.credited||d.status!=='Pending')return this.toast('Ditolak: deposit ini sudah diproses (idempotent)');
+      d.status='Approved';d.credited=true;d.note=this.depNote||'Sesuai mutasi rekening';
+      if(d.user===this.user.name){this.balance+=d.amount;this.ledger.unshift({date:this.now(),ref:d.ref,user:d.user,desc:'Deposit disetujui',type:'credit',amount:d.amount,after:this.balance})}
+      else{this.otherBalances+=d.amount;this.ledger.unshift({date:this.now(),ref:d.ref,user:d.user,desc:'Deposit disetujui',type:'credit',amount:d.amount,after:d.amount})}
+      this.log('Approve deposit',d.ref,'Pending','Approved · +'+this.rp(d.amount),d.note);this.toast('Deposit disetujui, wallet '+d.user+' dikreditkan '+this.rp(d.amount))},
+    rejectDeposit(){if(!this.depNote)return this.toast('Catatan wajib diisi untuk reject');const d=this.selDep;d.status='Rejected';d.note=this.depNote;this.log('Reject deposit',d.ref,'Pending','Rejected',d.note);this.toast('Deposit ditolak')},
+
+    // ---------- editorial ----------
+    submitEp(){if(!this.edEp){this.eps.unshift({id:Date.now(),author:'Raka Wijaya',story:'Dari Pabrik ke Podium',no:13,title:'Episode baru',status:'Submitted',access:'Premium',words:1200,updated:today});}else{this.edEp.status='Submitted';this.edEp.updated=today}this.toast('Naskah dikirim ke antrean editor');this.go('au-episodes')},
+    openReview(e){this.rev=e;this.revNote='';this.revFilter=e.status;this.page='a-editorial'},
+    decide(a){const e=this.rev;const before=e.status;
+      if(a==='revision'){if(!this.revNote)return this.toast('Isi catatan revisi untuk penulis');e.status='Revision';e.note=this.revNote}
+      if(a==='reject'){if(!this.revNote)return this.toast('Isi alasan penolakan');e.status='Rejected';e.note=this.revNote}
+      if(a==='approve'){e.status=this.pubMode==='now'||!e.schedule?'Published':'Scheduled';if(this.revNote)e.note=this.revNote}
+      if(a==='takedown'){e.status='Rejected';e.note=this.revNote||'Diturunkan oleh moderasi'}
+      e.updated=today;this.log('Editorial: '+a,e.story+' Ep.'+e.no,before,e.status,this.revNote);this.toast('Status naskah: '+e.status);this.revFilter=e.status},
+
+    // ---------- payout ----------
+    requestPayout(){const a=this.poAmount;if(a<this.cfg.minPayout)return this.toast('Minimum payout '+this.rp(this.cfg.minPayout));if(a>this.earn.available)return this.toast('Melebihi pendapatan tersedia');this.earn.available-=a;this.payouts.unshift({ref:this.ref('PO'),author:'Raka Wijaya',bank:'BCA •••• 4521',amount:a,date:today,status:'Requested'});this.toast('Pengajuan payout terkirim ke Admin Keuangan')},
+    markPaid(p){if(!p.tmpRef)return this.toast('Isi nomor referensi transfer');p.status='Paid';p.paidRef=p.tmpRef;if(p.author==='Raka Wijaya')this.earn.paid+=p.amount;this.log('Payout paid',p.ref,'Processing','Paid',p.tmpRef);this.toast('Payout ditandai Paid')},
+
+    dashKpis(){const pend=this.deposits.filter(d=>d.status==='Pending').length,sub=this.eps.filter(e=>e.status==='Submitted').length,po=this.payouts.filter(p=>p.status==='Requested').length;
+      if(this.adminRole==='editor')return [['Naskah menunggu review',sub,'a-editorial'],['Perlu revisi penulis',this.eps.filter(e=>e.status==='Revision').length,'a-editorial'],['Terjadwal terbit',this.eps.filter(e=>e.status==='Scheduled').length,'a-editorial'],['Serial aktif',this.stories.length,'a-content']];
+      if(this.adminRole==='finance')return [['Deposit pending',pend,'a-deposits'],['Payout diajukan',po,'a-payouts'],['Pembelian bulan ini',this.rp(985000),'a-trx'],['Bagian GOBIO bulan ini',this.rp(394000),'a-revenue']];
+      return [['Pengguna terdaftar','3.482','a-users'],['Penulis menunggu verifikasi',this.authorApps.filter(a=>a.status==='Pending').length,'a-authors'],['Deposit pending',pend,'a-deposits'],['Naskah menunggu review',sub,'a-editorial']]}
+  }
+}
+</script>
+</body>
+</html>

@@ -2,18 +2,22 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\GobioRoles;
+use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasApiTokens;
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -23,6 +27,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'phone',
         'password',
         'theme_preference',
     ];
@@ -47,6 +52,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_suspended' => 'boolean',
         ];
     }
 
@@ -66,16 +72,109 @@ class User extends Authenticatable
         return $this->belongsToMany(Role::class);
     }
 
+    public function scopeVisibleTo($query, User $actor)
+    {
+        if (GobioRoles::canSeeSuperAdmin($actor)) {
+            return $query;
+        }
+
+        return $query->whereDoesntHave('roles', fn ($roles) => $roles->where('name', GobioRoles::SUPER_ADMIN));
+    }
+
+    public function wallet(): HasOne
+    {
+        return $this->hasOne(Wallet::class);
+    }
+
+    public function authorProfile(): HasOne
+    {
+        return $this->hasOne(AuthorProfile::class);
+    }
+
+    public function channels(): HasMany
+    {
+        return $this->hasMany(Channel::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function balance(): int
+    {
+        return (int) ($this->wallet?->balance ?? 0);
+    }
+
+    public function penName(): string
+    {
+        return $this->authorProfile?->pen_name ?: $this->name;
+    }
+
     public function hasRole(string $role): bool
     {
-        return $this->roles()->where('name', $role)->exists();
+        $this->loadMissing('roles');
+
+        return $this->roles->contains('name', $role);
+    }
+
+    public function hasAnyRole(string ...$roles): bool
+    {
+        $this->loadMissing('roles');
+
+        return $this->roles->contains(fn (Role $role) => in_array($role->name, $roles, true));
     }
 
     public function hasPermission(string $permission): bool
     {
-        return $this->roles()->whereHas('permissions', function ($query) use ($permission) {
-            $query->where('name', $permission);
-        })->exists();
+        $this->loadMissing('roles.permissions');
+
+        return $this->roles->contains(
+            fn (Role $role) => $role->permissions->contains('name', $permission)
+        );
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->hasAnyRole(...GobioRoles::staff());
+    }
+
+    public function isWriter(): bool
+    {
+        return $this->authorProfile?->activated_at !== null;
+    }
+
+    public function rank(): int
+    {
+        $this->loadMissing('roles');
+
+        return (int) $this->roles->max(fn (Role $role) => GobioRoles::rank($role->name));
+    }
+
+    public function canManage(User $target): bool
+    {
+        if ($this->is($target)) {
+            return false;
+        }
+
+        if ($this->hasRole(GobioRoles::SUPER_ADMIN)) {
+            return true;
+        }
+
+        return $this->rank() > $target->rank();
+    }
+
+    public function canAssignRole(string $role): bool
+    {
+        if (! array_key_exists($role, GobioRoles::RANK)) {
+            return false;
+        }
+
+        if ($this->hasRole(GobioRoles::SUPER_ADMIN)) {
+            return true;
+        }
+
+        return GobioRoles::rank($role) < $this->rank();
     }
 
     public function assignRole(string|Role $role): void

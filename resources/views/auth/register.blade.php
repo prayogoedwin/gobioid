@@ -1,46 +1,20 @@
-<x-layouts.auth>
-    <div
-        class="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div class="p-6">
-            <div class="mb-3">
-                <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">{{ __('Register an account') }}</h1>
-            </div>
+@extends('layouts.public')
 
-            <form method="POST" action="{{ route('register') }}" class="space-y-3">
-                @csrf
-                <!-- Full Name Input -->
-                <div>
-                    <x-forms.input label="Full Name" name="name" type="text" placeholder="{{ __('Full Name') }}" autofocus />
-                </div>
-
-                <!-- Email Input -->
-                <div>
-                    <x-forms.input label="Email" name="email" type="email" placeholder="your@email.com" />
-                </div>
-
-                <!-- Password Input -->
-                <div>
-                    <x-forms.input label="Password" name="password" type="password" placeholder="••••••••" />
-                </div>
-
-                <!-- Confirm Password Input -->
-                <div>
-                    <x-forms.input label="Confirm Password" name="password_confirmation" type="password"
-                        placeholder="••••••••" />
-                </div>
-
-                <!-- Register Button -->
-                <x-button type="primary" class="w-full">{{ __('Create Account') }}</x-button>
-            </form>
-
-            <!-- Login Link -->
-            <div class="text-center mt-6">
-                <p class="text-sm text-gray-600 dark:text-gray-400">
-                    Already have an account?
-                    <a href="{{ route('login') }}"
-                        class="text-blue-600 dark:text-blue-400 hover:underline font-medium">{{ __('Sign in') }}</a>
-                </p>
-            </div>
-        </div>
+@section('content')
+<main class="min-h-[70vh] grid place-items-center px-4 py-12">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-ink-100 p-8">
+        <h1 class="font-display text-3xl font-semibold">Buat akun</h1>
+        <p class="text-sm text-ink-500 mt-1">Akun baru langsung jadi pembaca. Jadi penulis bisa dari dalam aplikasi kapan saja.</p>
+        <form method="POST" action="{{ route('register') }}" class="space-y-3 mt-6">
+            @csrf
+            <input name="name" value="{{ old('name') }}" required placeholder="Nama lengkap" class="w-full border border-ink-100 rounded-lg px-4 py-2.5 text-sm">
+            <input name="email" type="email" value="{{ old('email') }}" required placeholder="Email" class="w-full border border-ink-100 rounded-lg px-4 py-2.5 text-sm">
+            <input name="phone" value="{{ old('phone') }}" placeholder="Nomor HP (opsional)" class="w-full border border-ink-100 rounded-lg px-4 py-2.5 text-sm">
+            <input name="password" type="password" required placeholder="Kata sandi" class="w-full border border-ink-100 rounded-lg px-4 py-2.5 text-sm">
+            <input name="password_confirmation" type="password" required placeholder="Ulangi kata sandi" class="w-full border border-ink-100 rounded-lg px-4 py-2.5 text-sm">
+            <button class="w-full bg-ink-900 text-white rounded-lg py-2.5 text-sm font-semibold">Daftar</button>
+        </form>
+        <p class="text-sm text-center mt-6 text-ink-500">Sudah punya akun? <a href="{{ route('login') }}" class="font-semibold text-gold-600">Masuk</a></p>
     </div>
-</x-layouts.auth>
+</main>
+@endsection
