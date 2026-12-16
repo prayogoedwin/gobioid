@@ -75,6 +75,21 @@ class Story extends Model
             ->whereHas('channel', fn ($channel) => $channel->where('status', 'published'));
     }
 
+    public function publishToCatalog(): void
+    {
+        if ($this->status !== 'published') {
+            $this->status = 'published';
+            $this->save();
+        }
+
+        $this->loadMissing('channel');
+
+        if ($this->channel && $this->channel->status === 'draft') {
+            $this->channel->status = 'published';
+            $this->channel->save();
+        }
+    }
+
     public function isFree(): bool
     {
         return $this->price === 0;

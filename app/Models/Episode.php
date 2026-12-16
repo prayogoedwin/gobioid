@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EpisodeStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Str;
 
 class Episode extends Model
@@ -36,6 +37,11 @@ class Episode extends Model
     public function story(): BelongsTo
     {
         return $this->belongsTo(Story::class);
+    }
+
+    public function responsibilityAcceptances(): MorphMany
+    {
+        return $this->morphMany(ResponsibilityAcceptance::class, 'subject');
     }
 
     public function isFree(Story $story): bool

@@ -36,7 +36,11 @@
                     <td class="px-4 py-3">{{ $episode->status->label() }}</td>
                     <td class="px-4 py-3 text-right">
                         @if (in_array($episode->status->value, ['draft', 'revision'], true))
-                            <form method="POST" action="{{ route('studio.episodes.submit', $episode) }}">@csrf<button class="text-xs font-semibold text-gold-600">Kirim ke editor</button></form>
+                            <form method="POST" action="{{ route('studio.episodes.submit', $episode) }}" class="space-y-2 max-w-xs ml-auto text-left">
+                                @csrf
+                                @include('partials.responsibility-checkbox', ['compact' => true])
+                                <button class="text-xs font-semibold text-gold-600">Kirim ke editor</button>
+                            </form>
                         @endif
                     </td>
                 </tr>

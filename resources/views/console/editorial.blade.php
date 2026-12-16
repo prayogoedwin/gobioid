@@ -27,6 +27,9 @@
         @else
             <div class="text-xs text-ink-400">{{ $episode->story?->title }} · Episode {{ $episode->number }}</div>
             <h2 class="font-display text-2xl font-semibold mt-1">{{ $episode->title }}</h2>
+            @if ($acceptance = $episode->responsibilityAcceptances->last())
+                <p class="mt-2 text-xs text-ink-500 bg-paper border border-ink-100 rounded-lg px-3 py-2">Penulis menyatakan tanggung jawab atas naskah ini pada {{ $acceptance->created_at?->timezone(config('app.timezone'))->format('d M Y H:i') }}{{ $acceptance->ip_address ? ' · '.$acceptance->ip_address : '' }}.</p>
+            @endif
             <div class="leading-8 mt-4 whitespace-pre-line text-[17px]">{{ $episode->body }}</div>
             <form method="POST" action="{{ route('console.editorial.decide', $episode) }}" class="mt-6 space-y-3 text-sm max-w-md">
                 @csrf

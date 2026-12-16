@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\AccountProvisioner;
 use App\Services\AuditLogger;
 use App\Services\EarningsService;
+use App\Services\ResponsibilityAcceptanceRecorder;
 use App\Support\QuerySearch;
 use App\Support\SiteConfig;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -28,6 +29,7 @@ class StudioController extends Controller
         private AccountProvisioner $accounts,
         private EarningsService $earnings,
         private AuditLogger $audit,
+        private ResponsibilityAcceptanceRecorder $responsibility,
     ) {}
 
     public function dashboard(Request $request): View
@@ -59,6 +61,12 @@ class StudioController extends Controller
 
     public function activate(Request $request): RedirectResponse
     {
+        $this->responsibility->requireAndRecord(
+            $request,
+            $request->user(),
+            ResponsibilityAcceptanceRecorder::CONTEXT_WRITER,
+            $request->user(),
+        );
         $this->accounts->activateWriter($request->user());
         $this->audit->log($request->user(), 'Aktifkan penulis', User::class, $request->user()->id, null, 'penulis', null, $request);
 
@@ -229,6 +237,11 @@ class StudioController extends Controller
             'status' => $validated['status'],
             ...$this->coverPayload($request, $validated, $story),
         ]);
+
+        if ($story->status === 'published') {
+            $story->publishToCatalog();
+        }
+
         $this->audit->log($request->user(), 'Ubah serial', Story::class, $story->id, null, $story->title, $story->status, $request);
 
         return back()->with('status', 'Serial diperbarui.');
@@ -323,6 +336,13 @@ class StudioController extends Controller
         if (! in_array($episode->status, [EpisodeStatus::Draft, EpisodeStatus::Revision], true)) {
             abort(403);
         }
+
+        $this->responsibility->requireAndRecord(
+            $request,
+            $request->user(),
+            ResponsibilityAcceptanceRecorder::CONTEXT_EPISODE,
+            $episode,
+        );
 
         $episode->status = EpisodeStatus::Submitted;
         $episode->save();

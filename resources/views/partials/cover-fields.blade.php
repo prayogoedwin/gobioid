@@ -18,11 +18,12 @@
             <input type="radio" name="cover_type" value="link" x-model="type"> Tautan gambar
         </label>
     </div>
+    <p class="text-xs text-ink-400" x-show="type === 'gradient'" x-cloak>Dua kotak ini membentuk gradien cover: warna atas ke warna bawah.</p>
     <div class="grid grid-cols-2 gap-2" x-show="type === 'gradient'" x-cloak>
-        <label class="block text-xs text-ink-400">Warna 1
+        <label class="block text-xs text-ink-400">Warna atas
             <input name="cover_from" type="color" value="{{ old('cover_from', $story?->cover_from ?? '#8A5A2B') }}" class="mt-1 w-full h-10 border border-ink-100 rounded-lg">
         </label>
-        <label class="block text-xs text-ink-400">Warna 2
+        <label class="block text-xs text-ink-400">Warna bawah
             <input name="cover_to" type="color" value="{{ old('cover_to', $story?->cover_to ?? '#2B1A0E') }}" class="mt-1 w-full h-10 border border-ink-100 rounded-lg">
         </label>
     </div>

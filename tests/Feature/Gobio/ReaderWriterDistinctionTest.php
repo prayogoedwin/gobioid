@@ -32,7 +32,7 @@ class ReaderWriterDistinctionTest extends TestCase
         app(AccountProvisioner::class)->provision($reader);
 
         $this->actingAs($reader)
-            ->post(route('studio.activate'))
+            ->post(route('studio.activate'), ['tanggung_jawab' => '1'])
             ->assertRedirect(route('studio.dashboard'));
 
         $this->assertTrue($reader->fresh()->isWriter());

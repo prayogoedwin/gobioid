@@ -31,7 +31,7 @@ class CatalogController extends Controller
             'channels' => Channel::query()->published()->with('user.authorProfile')->withCount([
                 'stories as published_stories_count' => fn ($query) => $query->where('status', 'published'),
                 'subscriptions as subscribers_count' => fn ($query) => $query->where('ends_at', '>', now()),
-            ])->latest()->take(4)->get(),
+            ])->latest('updated_at')->take(4)->get(),
             'categories' => Category::query()->orderBy('name')->get(),
         ]);
     }

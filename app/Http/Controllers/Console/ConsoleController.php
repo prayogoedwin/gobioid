@@ -74,7 +74,9 @@ class ConsoleController extends Controller
         $episode = null;
 
         if ($request->filled('episode')) {
-            $episode = Episode::query()->with('story.channel.user.authorProfile')->find($request->integer('episode'));
+            $episode = Episode::query()
+                ->with(['story.channel.user.authorProfile', 'responsibilityAcceptances'])
+                ->find($request->integer('episode'));
         }
 
         $episodes = Episode::query()
@@ -154,6 +156,11 @@ class ConsoleController extends Controller
         }
 
         $episode->save();
+
+        if ($episode->status === EpisodeStatus::Published) {
+            $episode->loadMissing('story.channel');
+            $episode->story?->publishToCatalog();
+        }
 
         $this->audit->log(
             $request->user(),

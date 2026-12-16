@@ -22,23 +22,35 @@
     <button class="bg-ink-900 text-white rounded-lg px-4 py-2 font-semibold">Simpan draf</button>
 </form>
 @endif
-<div class="bg-white rounded-xl border border-ink-100 mt-5 overflow-x-auto">
-    <table class="w-full text-sm">
-        <thead class="text-xs text-ink-400 bg-paper"><tr><th class="text-left px-4 py-2">Serial</th><th class="text-left px-4 py-2">Kategori</th><th class="text-center px-4 py-2">Episode</th><th class="text-right px-4 py-2">Harga</th><th class="text-left px-4 py-2">Status</th></tr></thead>
-        <tbody>
-            @forelse ($stories as $story)
-                <tr class="border-t border-ink-50">
-                    <td class="px-4 py-3 font-semibold">{{ $story->title }}</td>
-                    <td class="px-4 py-3">{{ $story->category?->name }}</td>
-                    <td class="px-4 py-3 text-center">{{ $story->episodes_count }}</td>
-                    <td class="px-4 py-3 text-right">{{ $story->price ? \App\Support\Money::rp($story->price) : 'Gratis' }}</td>
-                    <td class="px-4 py-3">{{ $story->status === 'published' ? 'Terbit' : 'Draf' }}</td>
-                </tr>
-            @empty
-                <tr><td colspan="5" class="px-4 py-8 text-center text-ink-400">Belum ada serial.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
+<div class="space-y-4 mt-5">
+    @forelse ($stories as $story)
+        <form method="POST" action="{{ route('studio.stories.update', $story) }}" enctype="multipart/form-data" class="bg-white rounded-xl border border-ink-100 p-5 grid md:grid-cols-2 gap-3 text-sm">
+            @csrf @method('PUT')
+            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <div class="font-semibold">{{ $story->title }}</div>
+                    <div class="text-xs text-ink-400">{{ $story->episodes_count }} episode · {{ $story->status === 'published' ? 'Terbit' : 'Draf' }}</div>
+                </div>
+                <select name="status" class="border border-ink-100 rounded-lg px-3 py-2">
+                    <option value="draft" @selected($story->status === 'draft')>Draf</option>
+                    <option value="published" @selected($story->status === 'published')>Terbit</option>
+                </select>
+            </div>
+            <input name="title" value="{{ $story->title }}" class="border border-ink-100 rounded-lg px-3 py-2" required>
+            <textarea name="synopsis" rows="3" class="md:col-span-2 border border-ink-100 rounded-lg px-3 py-2" required>{{ $story->synopsis }}</textarea>
+            <select name="channel_id" class="border border-ink-100 rounded-lg px-3 py-2">@foreach ($channels as $channel)<option value="{{ $channel->id }}" @selected($story->channel_id === $channel->id)>{{ $channel->name }}</option>@endforeach</select>
+            <select name="category_id" class="border border-ink-100 rounded-lg px-3 py-2">@foreach ($categories as $category)<option value="{{ $category->id }}" @selected($story->category_id === $category->id)>{{ $category->name }}</option>@endforeach</select>
+            <select name="price" class="border border-ink-100 rounded-lg px-3 py-2"><option value="0" @selected($story->price === 0)>Gratis</option>@foreach ($prices as $price)<option value="{{ $price }}" @selected($story->price === $price)>@rp($price)</option>@endforeach</select>
+            <input name="free_episode_count" type="number" min="0" value="{{ $story->free_episode_count }}" class="border border-ink-100 rounded-lg px-3 py-2" placeholder="Episode gratis">
+            @include('partials.cover-fields', ['story' => $story])
+            <div class="md:col-span-2 flex items-center justify-between gap-3">
+                <p class="text-xs text-ink-400">Serial tampil di beranda jika status Terbit dan kanal juga terbit. Menerbitkan serial akan menerbitkan kanal draf.</p>
+                <button class="bg-ink-900 text-white rounded-lg px-4 py-2 font-semibold">Simpan</button>
+            </div>
+        </form>
+    @empty
+        <div class="bg-white rounded-xl border border-ink-100 px-4 py-8 text-center text-ink-400 text-sm">Belum ada serial.</div>
+    @endforelse
 </div>
 @include('partials.pager', ['paginator' => $stories])
 @endsection

@@ -36,7 +36,7 @@
             </a>
             <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-ink-600">
                 <a href="{{ route('home') }}" class="hover:text-ink-900">Beranda</a>
-                <a href="{{ route('explore') }}" class="hover:text-ink-900">Jelajah</a>
+                <a href="{{ route('explore', absolute: false) }}" class="hover:text-ink-900">Jelajah</a>
                 @auth
                     <a href="{{ route('library.index') }}" class="hover:text-ink-900">Pustaka</a>
                     <a href="{{ route('wallet.index') }}" class="hover:text-ink-900">Wallet</a>
@@ -47,10 +47,10 @@
                         <a href="{{ route('console.dashboard') }}" class="hover:text-ink-900">Konsol</a>
                     @endif
                 @else
-                    <a href="{{ route('explore') }}#kategori" class="hover:text-ink-900">Kategori</a>
+                    <a href="{{ route('explore', absolute: false) }}#kategori" class="hover:text-ink-900">Kategori</a>
                 @endauth
             </nav>
-            <form action="{{ route('explore') }}" class="flex-1 hidden md:block max-w-sm">
+            <form method="GET" action="{{ route('explore', absolute: false) }}" class="flex-1 hidden md:block max-w-sm">
                 <input name="q" value="{{ request('q') }}" placeholder="Cari judul, penulis, kata kunci…" class="w-full bg-white border border-ink-100 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-300">
             </form>
             <div class="ml-auto flex items-center gap-2">
@@ -106,7 +106,7 @@
                 <div class="font-display text-2xl text-white font-bold">GOBIO <span class="text-xs tracking-[.2em] text-gold-300 font-sans">STORY</span></div>
                 <p class="mt-2 text-xs leading-relaxed">Platform cerita nonfiksi berseri. Kisah nyata, ditulis bab demi bab.</p>
             </div>
-            <div><div class="text-white font-semibold mb-2">Jelajah</div><a class="block text-xs" href="{{ route('explore') }}">Cerita</a><a class="block text-xs mt-1" href="{{ route('explore') }}">Kategori</a></div>
+            <div><div class="text-white font-semibold mb-2">Jelajah</div><a class="block text-xs" href="{{ route('explore', absolute: false) }}">Cerita</a><a class="block text-xs mt-1" href="{{ route('explore', absolute: false) }}#kategori">Kategori</a></div>
             <div>
                 <div class="text-white font-semibold mb-2">Penulis</div>
                 @auth
@@ -133,7 +133,7 @@
 
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-ink-100 grid {{ auth()->check() ? 'grid-cols-5' : 'grid-cols-4' }} text-[10px] z-40">
         <a href="{{ route('home') }}" class="flex flex-col items-center py-2 text-ink-500">Beranda</a>
-        <a href="{{ route('explore') }}" class="flex flex-col items-center py-2 text-ink-500">Jelajah</a>
+        <a href="{{ route('explore', absolute: false) }}" class="flex flex-col items-center py-2 text-ink-500">Jelajah</a>
         @auth
             <a href="{{ route('library.index') }}" class="flex flex-col items-center py-2 text-ink-500">Pustaka</a>
             @if (auth()->user()->isWriter())
