@@ -35,7 +35,7 @@
                 <span class="text-[10px] font-semibold tracking-[.2em] text-gold-600">STORY</span>
             </a>
             <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-ink-600">
-                <a href="{{ route('home') }}" class="hover:text-ink-900">Beranda</a>
+                <a href="{{ route('home') }}" class="hover:text-ink-900">beranda-a</a>
                 <a href="{{ route('explore', absolute: false) }}" class="hover:text-ink-900">Jelajah</a>
                 @auth
                     <a href="{{ route('library.index') }}" class="hover:text-ink-900">Pustaka</a>
@@ -132,7 +132,7 @@
     </footer>
 
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-ink-100 grid {{ auth()->check() ? 'grid-cols-5' : 'grid-cols-4' }} text-[10px] z-40">
-        <a href="{{ route('home') }}" class="flex flex-col items-center py-2 text-ink-500">Beranda</a>
+        <a href="{{ route('home') }}" class="flex flex-col items-center py-2 text-ink-500">beranda-a</a>
         <a href="{{ route('explore', absolute: false) }}" class="flex flex-col items-center py-2 text-ink-500">Jelajah</a>
         @auth
             <a href="{{ route('library.index') }}" class="flex flex-col items-center py-2 text-ink-500">Pustaka</a>
