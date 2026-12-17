@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EpisodeStatus;
+use App\Support\EpisodeHtml;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -62,7 +63,7 @@ class Episode extends Model
 
     public function teaser(): string
     {
-        return Str::limit(trim(preg_replace('/\s+/u', ' ', $this->body) ?? ''), 420);
+        return Str::limit(EpisodeHtml::plainText($this->body), 420);
     }
 
     public function readingMinutes(): int
@@ -84,7 +85,7 @@ class Episode extends Model
 
     public static function countWords(string $body): int
     {
-        $parts = preg_split('/\s+/u', trim($body), -1, PREG_SPLIT_NO_EMPTY);
+        $parts = preg_split('/\s+/u', EpisodeHtml::plainText($body), -1, PREG_SPLIT_NO_EMPTY);
 
         return is_array($parts) ? count($parts) : 0;
     }

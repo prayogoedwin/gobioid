@@ -15,12 +15,15 @@ use App\Services\AccountProvisioner;
 use App\Services\AuditLogger;
 use App\Services\EarningsService;
 use App\Services\ResponsibilityAcceptanceRecorder;
+use App\Support\EpisodeHtml;
 use App\Support\QuerySearch;
 use App\Support\SiteConfig;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class StudioController extends Controller
@@ -284,7 +287,7 @@ class StudioController extends Controller
         $this->requireWriter($request);
         $validated = $this->validateEpisode($request);
         $story = $this->ownedStory($request, (int) $validated['story_id']);
-        $body = trim(strip_tags($validated['body']));
+        $body = $this->episodeBody($validated['body']);
 
         $episode = Episode::query()->create([
             'story_id' => $story->id,
@@ -312,7 +315,7 @@ class StudioController extends Controller
 
         $validated = $this->validateEpisode($request, $episode);
         $story = $this->ownedStory($request, (int) $validated['story_id']);
-        $body = trim(strip_tags($validated['body']));
+        $body = $this->episodeBody($validated['body']);
 
         $episode->update([
             'story_id' => $story->id,
@@ -349,6 +352,28 @@ class StudioController extends Controller
         $this->audit->log($request->user(), 'Kirim episode ke editor', Episode::class, $episode->id, 'draft', 'submitted', $episode->title, $request);
 
         return back()->with('status', 'Naskah dikirim ke editor.');
+    }
+
+    public function uploadEpisodeImage(Request $request): JsonResponse
+    {
+        $this->requireWriter($request);
+
+        $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:2048'],
+        ]);
+
+        $directory = public_path('episode-images');
+
+        if (! is_dir($directory) && ! mkdir($directory, 0755, true) && ! is_dir($directory)) {
+            abort(500, 'Tidak bisa menyimpan gambar.');
+        }
+
+        $name = $request->file('image')->hashName();
+        $request->file('image')->move($directory, $name);
+
+        return response()->json([
+            'url' => '/episode-images/'.$name,
+        ]);
     }
 
     public function earnings(Request $request): View
@@ -474,10 +499,23 @@ class StudioController extends Controller
                 Rule::unique('episodes', 'number')->where('story_id', $storyId)->ignore($episode?->id),
             ],
             'title' => ['required', 'string', 'max:160'],
-            'body' => ['required', 'string', 'max:100000'],
+            'body' => ['required', 'string', 'max:200000'],
             'access' => ['required', Rule::in(['free', 'premium'])],
             'scheduled_at' => ['nullable', 'date'],
         ]);
+    }
+
+    private function episodeBody(string $html): string
+    {
+        $body = EpisodeHtml::sanitize($html);
+
+        if (EpisodeHtml::plainText($body) === '') {
+            throw ValidationException::withMessages([
+                'body' => 'Naskah tidak boleh kosong.',
+            ]);
+        }
+
+        return $body;
     }
 
     private function requireWriter(Request $request): void

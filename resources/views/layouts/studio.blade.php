@@ -4,11 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'Penulis' }} — GOBIO</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>tailwind.config={theme:{extend:{colors:{ink:{50:'#F3F5F9',100:'#E4E8F0',400:'#6B7A99',800:'#1B2436',900:'#111827'},gold:{400:'#D69E36',600:'#94661C'},paper:'#FAF7F1'},fontFamily:{display:['Fraunces','serif'],sans:['Inter','sans-serif']}}}}</script>
     <style>summary::-webkit-details-marker{display:none}[x-cloak]{display:none!important}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
+    @stack('styles')
 </head>
 <body class="bg-ink-50/50 text-ink-800 font-sans">
 <div class="flex min-h-screen">
@@ -45,5 +47,6 @@
         </div>
     </div>
 </div>
+@stack('scripts')
 </body>
 </html>

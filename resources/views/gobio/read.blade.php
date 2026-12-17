@@ -13,9 +13,9 @@
         <h1 class="font-display text-3xl md:text-4xl font-semibold mt-2">{{ $episode->title }}</h1>
         <p class="text-sm text-ink-400 mt-2">{{ $story->channel->authorName() }} · {{ $episode->readingMinutes() }} menit baca</p>
         @if ($unlocked)
-            <div class="font-read text-ink-800 leading-[1.85] mt-8 space-y-5 text-[19px]">{!! nl2br(e($body)) !!}</div>
+            <div class="episode-body font-read text-ink-800 leading-[1.85] mt-8 text-[19px]">{!! \App\Support\EpisodeHtml::render($body) !!}</div>
         @else
-            <div class="font-read text-ink-800 leading-[1.85] mt-8 fade-lock max-h-64 overflow-hidden text-[19px]">{!! nl2br(e($episode->teaser())) !!}</div>
+            <div class="font-read text-ink-800 leading-[1.85] mt-8 fade-lock max-h-64 overflow-hidden text-[19px]">{!! nl2br(e($episode->teaser()), false) !!}</div>
             <div class="mt-2 bg-white border border-gold-200 rounded-2xl p-6 text-center shadow-sm">
                 <h2 class="font-display text-2xl font-semibold mt-1">Episode premium</h2>
                 <p class="text-sm text-ink-500 mt-1">Lanjutkan membaca dengan langganan kanal atau membeli serial ini.</p>

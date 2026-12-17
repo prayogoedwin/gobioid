@@ -51,6 +51,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/penulis/serial', [StudioController::class, 'storeStory'])->name('studio.stories.store');
     Route::put('/penulis/serial/{story}', [StudioController::class, 'updateStory'])->name('studio.stories.update');
     Route::get('/penulis/episode', [StudioController::class, 'episodes'])->name('studio.episodes');
+    Route::post('/penulis/episode/gambar', [StudioController::class, 'uploadEpisodeImage'])->middleware('throttle:30,1')->name('studio.episodes.image');
     Route::post('/penulis/episode', [StudioController::class, 'storeEpisode'])->name('studio.episodes.store');
     Route::put('/penulis/episode/{episode}', [StudioController::class, 'updateEpisode'])->name('studio.episodes.update');
     Route::post('/penulis/episode/{episode}/kirim', [StudioController::class, 'submitEpisode'])->name('studio.episodes.submit');

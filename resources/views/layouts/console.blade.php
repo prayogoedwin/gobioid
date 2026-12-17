@@ -31,6 +31,12 @@
         .dt-badge-danger { background:#fef2f2; color:#b91c1c; }
         summary::-webkit-details-marker{display:none}
         .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+        .episode-body p{margin:0 0 1.1em}
+        .episode-body h2,.episode-body h3,.episode-body h4{font-family:Fraunces,serif;font-weight:600;margin:1.4em 0 .5em;line-height:1.25}
+        .episode-body h2{font-size:1.5rem}
+        .episode-body ul,.episode-body ol{padding-left:1.35rem;margin:0 0 1.1em}
+        .episode-body a{color:#94661C;text-decoration:underline}
+        .episode-body img{display:block;max-width:100%;height:auto;border-radius:.5rem;margin:1rem 0}
     </style>
 </head>
 <body class="bg-ink-50/60 text-ink-800 font-sans">

@@ -25,6 +25,18 @@
         .fade-lock{-webkit-mask-image:linear-gradient(#000 35%,transparent);mask-image:linear-gradient(#000 35%,transparent)}
         summary::-webkit-details-marker{display:none}
         .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+        .episode-body p{margin:0 0 1.1em}
+        .episode-body h2,.episode-body h3,.episode-body h4{font-family:Fraunces,serif;font-weight:600;margin:1.4em 0 .5em;line-height:1.25}
+        .episode-body h2{font-size:1.6rem}
+        .episode-body h3{font-size:1.3rem}
+        .episode-body ul,.episode-body ol{padding-left:1.35rem;margin:0 0 1.1em}
+        .episode-body li{margin:.2em 0}
+        .episode-body blockquote{border-left:3px solid #D69E36;padding-left:1rem;margin:0 0 1.1em;color:#4A5878}
+        .episode-body a{color:#94661C;text-decoration:underline}
+        .episode-body img{display:block;max-width:100%;height:auto;border-radius:.5rem;margin:1rem 0}
+        .episode-body img[style*="float:left"],.episode-body img[style*="float: left"]{margin:0 1rem .75rem 0}
+        .episode-body img[style*="float:right"],.episode-body img[style*="float: right"]{margin:0 0 .75rem 1rem}
+        .episode-body hr{border:0;border-top:1px solid #E4E8F0;margin:1.5em 0}
     </style>
 </head>
 <body class="bg-paper text-ink-800 antialiased">

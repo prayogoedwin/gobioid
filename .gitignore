@@ -5,6 +5,8 @@
 /public/storage
 /public/covers/*
 !/public/covers/.gitkeep
+/public/episode-images/*
+!/public/episode-images/.gitkeep
 /storage/*.key
 /storage/pail
 /vendor
