@@ -115,12 +115,13 @@ class ConsoleController extends Controller
 
         $note = trim(strip_tags((string) ($validated['note'] ?? '')));
         $before = $episode->status->value;
+        $fromLive = in_array($episode->status, [EpisodeStatus::Published, EpisodeStatus::Scheduled], true);
 
         if (in_array($validated['decision'], ['revision', 'reject', 'takedown'], true) && $note === '') {
             return back()->withErrors(['note' => 'Catatan wajib diisi.']);
         }
 
-        if ($validated['decision'] === 'takedown' && ! in_array($episode->status, [EpisodeStatus::Published, EpisodeStatus::Scheduled], true)) {
+        if ($validated['decision'] === 'takedown' && ! $fromLive) {
             abort(403);
         }
 
@@ -128,13 +129,20 @@ class ConsoleController extends Controller
             abort(403);
         }
 
-        if (in_array($validated['decision'], ['revision', 'reject'], true) && $episode->status !== EpisodeStatus::Submitted) {
+        if ($validated['decision'] === 'reject' && $episode->status !== EpisodeStatus::Submitted) {
+            abort(403);
+        }
+
+        if ($validated['decision'] === 'revision' && $episode->status !== EpisodeStatus::Submitted && ! $fromLive) {
             abort(403);
         }
 
         if ($validated['decision'] === 'revision') {
             $episode->status = EpisodeStatus::Revision;
             $episode->editor_note = $note;
+            if ($fromLive) {
+                $episode->published_at = null;
+            }
         }
 
         if ($validated['decision'] === 'reject' || $validated['decision'] === 'takedown') {
@@ -173,7 +181,7 @@ class ConsoleController extends Controller
             $request,
         );
 
-        $this->notifyEditorial($episode, $validated['decision'], $note);
+        $this->notifyEditorial($episode, $validated['decision'], $note, $before);
 
         return redirect()->route('console.editorial', ['status' => $episode->status->value, 'episode' => $episode->id])
             ->with('status', 'Status naskah diperbarui.');
@@ -520,7 +528,7 @@ class ConsoleController extends Controller
         return back()->with('status', 'Konfigurasi disimpan.');
     }
 
-    private function notifyEditorial(Episode $episode, string $decision, string $note): void
+    private function notifyEditorial(Episode $episode, string $decision, string $note, string $before = ''): void
     {
         $episode->loadMissing('story.channel.user');
         $author = $episode->story?->channel?->user;
@@ -530,11 +538,15 @@ class ConsoleController extends Controller
         }
 
         $title = $episode->title;
+        $wasLive = in_array($before, [EpisodeStatus::Published->value, EpisodeStatus::Scheduled->value], true);
+        $noteSuffix = $note !== '' ? ' Catatan: '.$note : '';
         $messages = match ($decision) {
             'approve' => ['Episode disetujui', 'Episode "'.$title.'" telah disetujui dan diterbitkan.'],
-            'revision' => ['Episode perlu revisi', 'Episode "'.$title.'" dikembalikan untuk revisi.'.($note !== '' ? ' Catatan: '.$note : '')],
-            'reject' => ['Episode ditolak', 'Episode "'.$title.'" ditolak.'.($note !== '' ? ' Catatan: '.$note : '')],
-            'takedown' => ['Episode diturunkan', 'Episode "'.$title.'" diturunkan dari terbit.'.($note !== '' ? ' Catatan: '.$note : '')],
+            'revision' => $wasLive
+                ? ['Episode dikembalikan ke revisi', 'Episode "'.$title.'" diturunkan dari terbit agar dapat direvisi.'.$noteSuffix]
+                : ['Episode perlu revisi', 'Episode "'.$title.'" dikembalikan untuk revisi.'.$noteSuffix],
+            'reject' => ['Episode ditolak', 'Episode "'.$title.'" ditolak.'.$noteSuffix],
+            'takedown' => ['Episode diturunkan', 'Episode "'.$title.'" diturunkan dari terbit.'.$noteSuffix],
             default => ['Status episode diperbarui', 'Status episode "'.$title.'" telah diubah.'],
         };
 

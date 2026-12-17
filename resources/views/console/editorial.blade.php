@@ -40,6 +40,8 @@
                     <button name="decision" value="revision" class="w-full bg-orange-500 text-white rounded-lg py-2 font-semibold">Minta revisi</button>
                     <button name="decision" value="reject" class="w-full border border-red-300 text-red-600 rounded-lg py-2 font-semibold">Tolak</button>
                 @elseif (in_array($episode->status->value, ['published', 'scheduled'], true))
+                    <p class="text-xs text-ink-400">Kembalikan ke revisi agar penulis bisa mengubah naskah. Episode akan hilang dari katalog sampai disetujui lagi. Takedown menolak permanen.</p>
+                    <button name="decision" value="revision" class="w-full bg-orange-500 text-white rounded-lg py-2 font-semibold">Kembalikan ke revisi</button>
                     <button name="decision" value="takedown" class="w-full border border-red-300 text-red-600 rounded-lg py-2 font-semibold">Takedown</button>
                 @endif
             </form>

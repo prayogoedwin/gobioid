@@ -40,7 +40,7 @@ class RolePermissionSeeder extends Seeder
                 ...$legacy,
             ])->pluck('id'),
             GobioRoles::ADMIN => Permission::query()->whereIn('name', [
-                'manage-finance', 'manage-users', 'manage-content',
+                'manage-finance', 'manage-users', 'manage-content', 'manage-editorial',
             ])->pluck('id'),
             GobioRoles::EDITOR => Permission::query()->whereIn('name', [
                 'manage-editorial', 'manage-content',
