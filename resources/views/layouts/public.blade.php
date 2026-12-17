@@ -106,7 +106,12 @@
                 <div class="font-display text-2xl text-white font-bold">GOBIO <span class="text-xs tracking-[.2em] text-gold-300 font-sans">STORY</span></div>
                 <p class="mt-2 text-xs leading-relaxed">Platform cerita nonfiksi berseri. Kisah nyata, ditulis bab demi bab.</p>
             </div>
-            <div><div class="text-white font-semibold mb-2">Jelajah</div><a class="block text-xs" href="{{ route('explore', absolute: false) }}">Cerita</a><a class="block text-xs mt-1" href="{{ route('explore', absolute: false) }}#kategori">Kategori</a></div>
+            <div>
+                <div class="text-white font-semibold mb-2">Jelajah</div>
+                <a class="block text-xs" href="{{ route('explore', absolute: false) }}">Cerita</a>
+                <a class="block text-xs mt-1" href="{{ route('explore', absolute: false) }}#kategori">Kategori</a>
+                <a class="block text-xs mt-1" href="https://gobio.web.id" target="_blank" rel="noopener noreferrer">Jasa Pembuatan Buku Biografi</a>
+            </div>
             <div>
                 <div class="text-white font-semibold mb-2">Penulis</div>
                 @auth
