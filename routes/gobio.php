@@ -7,6 +7,7 @@ use App\Http\Controllers\Console\MayarSettingController;
 use App\Http\Controllers\Console\MemberController;
 use App\Http\Controllers\Gobio\CatalogController;
 use App\Http\Controllers\Gobio\CheckoutController;
+use App\Http\Controllers\Gobio\ContactController;
 use App\Http\Controllers\Gobio\LibraryController;
 use App\Http\Controllers\Gobio\WalletController;
 use App\Http\Controllers\NotificationController;
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'home'])->name('home');
 Route::get('/jelajah', [CatalogController::class, 'explore'])->name('explore');
+Route::get('/kontak', [ContactController::class, 'show'])->name('contact');
+Route::post('/kontak', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/kanal/{channel}', [CatalogController::class, 'channel'])->name('channels.show');
 Route::get('/cerita/{story}', [CatalogController::class, 'story'])->name('stories.show');
 Route::get('/cerita/{story}/baca/{number}', [CatalogController::class, 'read'])

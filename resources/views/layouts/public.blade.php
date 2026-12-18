@@ -49,6 +49,7 @@
             <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-ink-600">
                 <a href="{{ route('home') }}" class="hover:text-ink-900">Beranda</a>
                 <a href="{{ route('explore', absolute: false) }}" class="hover:text-ink-900">Jelajah</a>
+                <a href="{{ route('contact') }}" class="hover:text-ink-900">Kontak</a>
                 @auth
                     <a href="{{ route('library.index') }}" class="hover:text-ink-900">Pustaka</a>
                     <a href="{{ route('wallet.index') }}" class="hover:text-ink-900">Wallet</a>
@@ -123,6 +124,7 @@
                 <a class="block text-xs" href="{{ route('explore', absolute: false) }}">Cerita</a>
                 <a class="block text-xs mt-1" href="{{ route('explore', absolute: false) }}#kategori">Kategori</a>
                 <a class="block text-xs mt-1" href="https://gobio.web.id" target="_blank" rel="noopener noreferrer">Jasa Pembuatan Buku Biografi</a>
+                <a class="block text-xs mt-1" href="{{ route('contact') }}">Kontak</a>
             </div>
             <div>
                 <div class="text-white font-semibold mb-2">Penulis</div>
@@ -148,9 +150,10 @@
         <div class="border-t border-ink-800 text-center text-xs py-4">GOBIO © {{ date('Y') }}</div>
     </footer>
 
-    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-ink-100 grid {{ auth()->check() ? 'grid-cols-5' : 'grid-cols-4' }} text-[10px] z-40">
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-ink-100 grid {{ auth()->check() ? 'grid-cols-6' : 'grid-cols-5' }} text-[10px] z-40">
         <a href="{{ route('home') }}" class="flex flex-col items-center py-2 text-ink-500">Beranda</a>
         <a href="{{ route('explore', absolute: false) }}" class="flex flex-col items-center py-2 text-ink-500">Jelajah</a>
+        <a href="{{ route('contact') }}" class="flex flex-col items-center py-2 text-ink-500">Kontak</a>
         @auth
             <a href="{{ route('library.index') }}" class="flex flex-col items-center py-2 text-ink-500">Pustaka</a>
             @if (auth()->user()->isWriter())
