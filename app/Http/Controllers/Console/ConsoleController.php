@@ -24,6 +24,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -192,7 +193,8 @@ class ConsoleController extends Controller
         $this->allows($request, 'manage-content');
 
         return view('console.content', [
-            'categories' => Category::query()->orderBy('name')->get(),
+            'categories' => Category::query()->withCount('stories')->orderBy('name')->get(),
+            'canManageCategories' => GobioRoles::canManageCategories($request->user()),
         ]);
     }
 
@@ -297,6 +299,45 @@ class ConsoleController extends Controller
         $this->audit->log($request->user(), 'Tambah kategori', Category::class, $category->id, null, $name, null, $request);
 
         return back()->with('status', 'Kategori ditambahkan.');
+    }
+
+    public function updateCategory(Request $request, Category $category): RedirectResponse
+    {
+        $this->allowsCategoryManagement($request);
+        $name = $this->validatedCategoryName($request);
+
+        if ($name === $category->name) {
+            return back()->with('status', 'Kategori diperbarui.');
+        }
+
+        $before = $category->name;
+        $category->update([
+            'name' => $name,
+            'slug' => Category::uniqueSlug($name, $category->id),
+        ]);
+
+        $this->audit->log($request->user(), 'Ubah kategori', Category::class, $category->id, $before, $name, null, $request);
+
+        return back()->with('status', 'Kategori diperbarui.');
+    }
+
+    public function destroyCategory(Request $request, Category $category): RedirectResponse
+    {
+        $this->allowsCategoryManagement($request);
+
+        if ($category->stories()->exists()) {
+            return back()->withErrors([
+                'category' => 'Kategori masih dipakai serial. Pindahkan serial ke kategori lain sebelum menghapus.',
+            ]);
+        }
+
+        $name = $category->name;
+        $id = $category->id;
+        $category->delete();
+
+        $this->audit->log($request->user(), 'Hapus kategori', Category::class, $id, $name, null, null, $request);
+
+        return back()->with('status', 'Kategori dihapus.');
     }
 
     public function feature(Request $request, Story $story): RedirectResponse
@@ -558,6 +599,29 @@ class ConsoleController extends Controller
         if (! $request->user()?->hasPermission($permission)) {
             abort(403);
         }
+    }
+
+    private function allowsCategoryManagement(Request $request): void
+    {
+        $this->allows($request, 'manage-content');
+
+        if (! GobioRoles::canManageCategories($request->user())) {
+            abort(403);
+        }
+    }
+
+    private function validatedCategoryName(Request $request): string
+    {
+        $validated = $request->validate(['name' => ['required', 'string', 'max:60']]);
+        $name = trim(strip_tags($validated['name']));
+
+        if ($name === '') {
+            throw ValidationException::withMessages([
+                'name' => 'Nama kategori wajib diisi.',
+            ]);
+        }
+
+        return $name;
     }
 
     /**

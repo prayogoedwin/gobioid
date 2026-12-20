@@ -82,6 +82,8 @@ Route::middleware(['auth', 'verified', 'role:'.implode(',', GobioRoles::staff())
     Route::get('/konten/kanal/data', [ConsoleController::class, 'channelsData'])->name('content.channels');
     Route::get('/konten/serial/data', [ConsoleController::class, 'storiesData'])->name('content.stories');
     Route::post('/kategori', [ConsoleController::class, 'storeCategory'])->name('categories.store');
+    Route::put('/kategori/{category}', [ConsoleController::class, 'updateCategory'])->name('categories.update');
+    Route::delete('/kategori/{category}', [ConsoleController::class, 'destroyCategory'])->name('categories.destroy');
     Route::post('/serial/{story}/pilihan', [ConsoleController::class, 'feature'])->name('stories.feature');
     Route::post('/kanal/{channel}/status', [ConsoleController::class, 'channelStatus'])->name('channels.status');
     Route::get('/pengguna', [MemberController::class, 'index'])->name('members');

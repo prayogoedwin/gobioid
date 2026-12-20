@@ -56,6 +56,19 @@ final class GobioRoles
         return [self::SUPER_ADMIN, self::OWNER, self::ADMIN, self::EDITOR];
     }
 
+    /**
+     * @return list<string>
+     */
+    public static function categoryManagers(): array
+    {
+        return [self::SUPER_ADMIN, self::OWNER, self::ADMIN];
+    }
+
+    public static function canManageCategories(?User $actor): bool
+    {
+        return $actor !== null && $actor->hasAnyRole(...self::categoryManagers());
+    }
+
     public static function isSuperAdmin(?User $actor): bool
     {
         return $actor !== null && $actor->hasRole(self::SUPER_ADMIN);
