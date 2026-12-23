@@ -32,7 +32,9 @@ class WriterDirectoryTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('Penulis')
-            ->assertSee(asset('images/gobio-logo.png'), false);
+            ->assertSee(asset('images/gobio-logo.png'), false)
+            ->assertSee(asset('favicon.ico'), false)
+            ->assertSee(asset('apple-touch-icon.png'), false);
 
         $this->get(route('writers.index'))
             ->assertOk()

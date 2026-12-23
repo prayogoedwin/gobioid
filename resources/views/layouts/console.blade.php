@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'Admin' }} — GOBIO</title>
+    @include('partials.favicon')
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script>tailwind.config={theme:{extend:{colors:{ink:{50:'#F3F5F9',100:'#E4E8F0',200:'#C6CEDD',400:'#6B7A99',700:'#28334B',800:'#1B2436',900:'#111827'},gold:{300:'#E4B85F',400:'#D69E36'},paper:'#FAF7F1'},fontFamily:{display:['Fraunces','serif'],sans:['Inter','sans-serif']}}}}</script>
