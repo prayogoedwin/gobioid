@@ -16,6 +16,8 @@ use App\Services\AuditLogger;
 use App\Services\EarningsService;
 use App\Services\ResponsibilityAcceptanceRecorder;
 use App\Support\EpisodeHtml;
+use App\Support\GobioRoles;
+use App\Support\IndonesiaProvinces;
 use App\Support\QuerySearch;
 use App\Support\SiteConfig;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -82,6 +84,7 @@ class StudioController extends Controller
 
         return view('studio.profile', [
             'profile' => $request->user()->authorProfile,
+            'provinces' => IndonesiaProvinces::all(),
         ]);
     }
 
@@ -97,6 +100,8 @@ class StudioController extends Controller
             'bank_name' => ['nullable', 'string', 'max:40'],
             'account_holder' => ['nullable', 'string', 'max:80'],
             'account_number' => ['nullable', 'regex:/^[0-9]{6,30}$/'],
+            'province' => ['nullable', 'string', Rule::in(IndonesiaProvinces::all())],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         $user->phone = $validated['phone'] ?? null;
@@ -107,6 +112,11 @@ class StudioController extends Controller
         $profile->bio = trim(strip_tags((string) ($validated['bio'] ?? '')));
         $profile->bank_name = trim(strip_tags((string) ($validated['bank_name'] ?? ''))) ?: null;
         $profile->account_holder = trim(strip_tags((string) ($validated['account_holder'] ?? ''))) ?: null;
+        $profile->province = filled($validated['province'] ?? null) ? $validated['province'] : null;
+
+        if ($request->hasFile('photo')) {
+            $profile->photo_path = $this->storeAuthorPhoto($request, $profile->photo_path);
+        }
 
         if (filled($validated['account_number'] ?? null)) {
             $profile->account_number = $validated['account_number'];
@@ -258,7 +268,7 @@ class StudioController extends Controller
         $like = QuerySearch::like($search);
         $episodes = Episode::query()
             ->whereHas('story.channel', fn ($query) => $query->where('user_id', $request->user()->id))
-            ->with('story:id,title,channel_id')
+            ->with(['story:id,title,channel_id', 'editor:id,name'])
             ->when($filter !== 'semua', fn ($query) => $query->where('status', $filter))
             ->when($like, function ($query) use ($like): void {
                 $query->where(function ($query) use ($like): void {
@@ -279,6 +289,10 @@ class StudioController extends Controller
                 ->orderBy('title')
                 ->limit(100)
                 ->get(['id', 'title']),
+            'editors' => User::query()
+                ->whereHas('roles', fn ($query) => $query->where('name', GobioRoles::EDITOR))
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ]);
     }
 
@@ -340,6 +354,25 @@ class StudioController extends Controller
             abort(403);
         }
 
+        $validated = $request->validate([
+            'editor_id' => ['nullable', 'integer', 'exists:users,id'],
+        ]);
+
+        $editorId = isset($validated['editor_id']) ? (int) $validated['editor_id'] : null;
+
+        if ($editorId !== null) {
+            $isEditor = User::query()
+                ->whereKey($editorId)
+                ->whereHas('roles', fn ($query) => $query->where('name', GobioRoles::EDITOR))
+                ->exists();
+
+            if (! $isEditor) {
+                throw ValidationException::withMessages([
+                    'editor_id' => 'Pilih editor yang terdaftar.',
+                ]);
+            }
+        }
+
         $this->responsibility->requireAndRecord(
             $request,
             $request->user(),
@@ -348,6 +381,7 @@ class StudioController extends Controller
         );
 
         $episode->status = EpisodeStatus::Submitted;
+        $episode->editor_id = $editorId;
         $episode->save();
         $this->audit->log($request->user(), 'Kirim episode ke editor', Episode::class, $episode->id, 'draft', 'submitted', $episode->title, $request);
 
@@ -458,6 +492,24 @@ class StudioController extends Controller
             'cover_url' => $type === 'link' ? ($validated['cover_url'] ?? null) : null,
             'cover_path' => $path,
         ];
+    }
+
+    private function storeAuthorPhoto(Request $request, ?string $previous = null): string
+    {
+        $directory = public_path('penulis-foto');
+
+        if (! is_dir($directory) && ! mkdir($directory, 0755, true) && ! is_dir($directory)) {
+            abort(500, 'Tidak bisa menyimpan foto.');
+        }
+
+        $name = $request->file('photo')->hashName();
+        $request->file('photo')->move($directory, $name);
+
+        if (filled($previous) && $previous !== 'penulis-foto/'.$name && is_file(public_path($previous))) {
+            @unlink(public_path($previous));
+        }
+
+        return 'penulis-foto/'.$name;
     }
 
     private function storeCoverFile(Request $request, ?string $previous = null): ?string

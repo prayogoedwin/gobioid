@@ -19,6 +19,7 @@ class Episode extends Model
         'access',
         'status',
         'editor_note',
+        'editor_id',
         'scheduled_at',
         'published_at',
         'word_count',
@@ -38,6 +39,11 @@ class Episode extends Model
     public function story(): BelongsTo
     {
         return $this->belongsTo(Story::class);
+    }
+
+    public function editor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'editor_id');
     }
 
     public function responsibilityAcceptances(): MorphMany

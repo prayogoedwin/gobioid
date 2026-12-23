@@ -11,7 +11,12 @@
     <article class="max-w-2xl mx-auto px-5 py-12">
         <p class="text-xs tracking-[.2em] text-gold-600 font-semibold">EPISODE {{ $episode->number }}</p>
         <h1 class="font-display text-3xl md:text-4xl font-semibold mt-2">{{ $episode->title }}</h1>
-        <p class="text-sm text-ink-400 mt-2">{{ $story->channel->authorName() }} · {{ $episode->readingMinutes() }} menit baca</p>
+        <p class="text-sm text-ink-400 mt-2">
+            {{ $story->channel->authorName() }} · {{ $episode->readingMinutes() }} menit baca
+            @if ($episode->editor)
+                · Editor {{ $episode->editor->name }}
+            @endif
+        </p>
         @if ($unlocked)
             <div class="episode-body font-read text-ink-800 leading-[1.85] mt-8 text-[19px]">{!! \App\Support\EpisodeHtml::render($body) !!}</div>
         @else

@@ -30,6 +30,8 @@
         .episode-body h2{font-size:1.6rem}
         .episode-body h3{font-size:1.3rem}
         .episode-body ul,.episode-body ol{padding-left:1.35rem;margin:0 0 1.1em}
+        .episode-body ul{list-style:disc}
+        .episode-body ol{list-style:decimal}
         .episode-body li{margin:.2em 0}
         .episode-body blockquote{border-left:3px solid #D69E36;padding-left:1rem;margin:0 0 1.1em;color:#4A5878}
         .episode-body a{color:#94661C;text-decoration:underline}
@@ -42,13 +44,17 @@
 <body class="bg-paper text-ink-800 antialiased">
     <header class="bg-paper/95 backdrop-blur border-b border-ink-100 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 h-16 flex items-center gap-6">
-            <a href="{{ route('home') }}" class="flex items-baseline gap-1.5 shrink-0">
-                <span class="font-display text-2xl font-bold text-ink-900">GOBIO</span>
-                <span class="text-[10px] font-semibold tracking-[.2em] text-gold-600">STORY</span>
+            <a href="{{ route('home') }}" class="flex items-center gap-2 shrink-0">
+                <img src="{{ asset('images/gobio-logo.png') }}" alt="Logo GOBIO Media Indonesia" class="h-11 w-11 object-contain">
+                <span class="hidden sm:flex items-baseline gap-1.5">
+                    <span class="font-display text-2xl font-bold text-ink-900">GOBIO</span>
+                    <span class="text-[10px] font-semibold tracking-[.2em] text-gold-600">STORY</span>
+                </span>
             </a>
             <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-ink-600">
                 <a href="{{ route('home') }}" class="hover:text-ink-900">Beranda</a>
                 <a href="{{ route('explore', absolute: false) }}" class="hover:text-ink-900">Jelajah</a>
+                <a href="{{ route('writers.index') }}" class="hover:text-ink-900">Penulis</a>
                 <a href="{{ route('contact') }}" class="hover:text-ink-900">Kontak</a>
                 @auth
                     <a href="{{ route('library.index') }}" class="hover:text-ink-900">Pustaka</a>
@@ -116,12 +122,16 @@
     <footer class="bg-ink-900 text-ink-300 mt-16">
         <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-4 gap-8 text-sm">
             <div>
-                <div class="font-display text-2xl text-white font-bold">GOBIO <span class="text-xs tracking-[.2em] text-gold-300 font-sans">STORY</span></div>
+                <div class="flex items-center gap-2">
+                    <img src="{{ asset('images/gobio-logo.png') }}" alt="Logo GOBIO Media Indonesia" class="h-12 w-12 object-contain">
+                    <div class="font-display text-2xl text-white font-bold">GOBIO <span class="text-xs tracking-[.2em] text-gold-300 font-sans">STORY</span></div>
+                </div>
                 <p class="mt-2 text-xs leading-relaxed">Platform cerita nonfiksi berseri. Kisah nyata, ditulis bab demi bab.</p>
             </div>
             <div>
                 <div class="text-white font-semibold mb-2">Jelajah</div>
                 <a class="block text-xs" href="{{ route('explore', absolute: false) }}">Cerita</a>
+                <a class="block text-xs mt-1" href="{{ route('writers.index') }}">Penulis</a>
                 <a class="block text-xs mt-1" href="{{ route('explore', absolute: false) }}#kategori">Kategori</a>
                 <a class="block text-xs mt-1" href="https://gobio.web.id" target="_blank" rel="noopener noreferrer">Jasa Pembuatan Buku Biografi</a>
                 <a class="block text-xs mt-1" href="{{ route('contact') }}">Kontak</a>
@@ -150,9 +160,10 @@
         <div class="border-t border-ink-800 text-center text-xs py-4">GOBIO © {{ date('Y') }}</div>
     </footer>
 
-    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-ink-100 grid {{ auth()->check() ? 'grid-cols-6' : 'grid-cols-5' }} text-[10px] z-40">
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-ink-100 grid {{ auth()->check() ? 'grid-cols-7' : 'grid-cols-6' }} text-[10px] z-40">
         <a href="{{ route('home') }}" class="flex flex-col items-center py-2 text-ink-500">Beranda</a>
         <a href="{{ route('explore', absolute: false) }}" class="flex flex-col items-center py-2 text-ink-500">Jelajah</a>
+        <a href="{{ route('writers.index') }}" class="flex flex-col items-center py-2 text-ink-500">Penulis</a>
         <a href="{{ route('contact') }}" class="flex flex-col items-center py-2 text-ink-500">Kontak</a>
         @auth
             <a href="{{ route('library.index') }}" class="flex flex-col items-center py-2 text-ink-500">Pustaka</a>

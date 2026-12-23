@@ -34,10 +34,13 @@
         .episode-body p{margin:0 0 1.1em}
         .episode-body h2,.episode-body h3,.episode-body h4{font-family:Fraunces,serif;font-weight:600;margin:1.4em 0 .5em;line-height:1.25}
         .episode-body h2{font-size:1.5rem}
-        .episode-body ul,.episode-body ol{padding-left:1.35rem;margin:0 0 1.1em}
+        .episode-body ul,.episode-body ol,.note-editable ul,.note-editable ol{padding-left:1.35rem;margin:0 0 1.1em}
+        .episode-body ul,.note-editable ul{list-style:disc}
+        .episode-body ol,.note-editable ol{list-style:decimal}
         .episode-body a{color:#94661C;text-decoration:underline}
         .episode-body img{display:block;max-width:100%;height:auto;border-radius:.5rem;margin:1rem 0}
     </style>
+    @stack('styles')
 </head>
 <body class="bg-ink-50/60 text-ink-800 font-sans">
 @php
@@ -61,7 +64,7 @@
 @endphp
 <div class="flex min-h-screen">
     <aside class="w-64 shrink-0 bg-ink-900 text-ink-200 hidden md:flex flex-col">
-        <a href="{{ route('home') }}" class="h-16 px-5 flex items-center gap-1.5 border-b border-ink-800"><span class="font-display text-xl font-bold text-white">GOBIO</span><span class="text-[10px] font-semibold tracking-[.2em] text-gold-300">ADMIN</span></a>
+        <a href="{{ route('home') }}" class="h-16 px-5 flex items-center gap-2 border-b border-ink-800"><img src="{{ asset('images/gobio-logo.png') }}" alt="Logo GOBIO Media Indonesia" class="h-10 w-10 object-contain"><span class="font-display text-xl font-bold text-white">GOBIO</span><span class="text-[10px] font-semibold tracking-[.2em] text-gold-300">ADMIN</span></a>
         <nav class="p-3 text-sm flex-1">
             @foreach ($menu as $group => $links)
                 @if ($links)

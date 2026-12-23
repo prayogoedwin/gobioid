@@ -1,4 +1,12 @@
 @extends('layouts.console')
+@push('styles')
+<link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.css" rel="stylesheet">
+<style>
+    .note-editor.note-frame, .note-editor { border-color:#E4E8F0; border-radius:.5rem; }
+    .note-editable { min-height:280px; font-family:Georgia,serif; font-size:16px; line-height:1.75; }
+    .note-editable img { max-width:100%; height:auto; }
+</style>
+@endpush
 @section('content')
 <div class="grid xl:grid-cols-[360px_1fr] gap-5">
     <div class="bg-white rounded-xl border border-ink-100">
@@ -14,7 +22,14 @@
         @forelse ($episodes as $item)
             <a href="{{ route('console.editorial', ['status' => $status, 'episode' => $item->id]) }}" class="block px-4 py-3 border-b border-ink-50 hover:bg-paper {{ $episode && $episode->id === $item->id ? 'bg-gold-50' : '' }}">
                 <div class="font-semibold text-sm">{{ $item->story?->title }} · Ep. {{ $item->number }}</div>
-                <div class="text-xs text-ink-500">{{ $item->title }}</div>
+                <div class="text-xs text-ink-500">
+                    {{ $item->title }}
+                    @if ($item->editor)
+                        · {{ $item->editor->name }}
+                    @else
+                        · Belum diambil
+                    @endif
+                </div>
             </a>
         @empty
             <p class="p-6 text-sm text-ink-400 text-center">Antrean kosong</p>
@@ -27,10 +42,27 @@
         @else
             <div class="text-xs text-ink-400">{{ $episode->story?->title }} · Episode {{ $episode->number }}</div>
             <h2 class="font-display text-2xl font-semibold mt-1">{{ $episode->title }}</h2>
+            <p class="text-xs text-ink-500 mt-1">{{ $episode->editor ? 'Editor: '.$episode->editor->name : 'Belum ada editor yang mengambil naskah ini.' }}</p>
             @if ($acceptance = $episode->responsibilityAcceptances->last())
                 <p class="mt-2 text-xs text-ink-500 bg-paper border border-ink-100 rounded-lg px-3 py-2">Penulis menyatakan tanggung jawab atas naskah ini pada {{ $acceptance->created_at?->timezone(config('app.timezone'))->format('d M Y H:i') }}{{ $acceptance->ip_address ? ' · '.$acceptance->ip_address : '' }}.</p>
             @endif
-            <div class="episode-body leading-8 mt-4 text-[17px]">{!! \App\Support\EpisodeHtml::render($episode->body) !!}</div>
+            @if ($episode->status->value === 'submitted' && $episode->editor_id === null)
+                <form method="POST" action="{{ route('console.editorial.claim', $episode) }}" class="mt-4">
+                    @csrf
+                    <button class="bg-ink-900 text-white rounded-lg px-4 py-2 text-sm font-semibold">Ambil naskah</button>
+                </form>
+            @endif
+            @if ($canEditManuscript)
+                <form method="POST" action="{{ route('console.editorial.update', $episode) }}" class="mt-4 space-y-3">
+                    @csrf
+                    @method('PUT')
+                    <input name="title" value="{{ old('title', $episode->title) }}" class="w-full border border-ink-100 rounded-lg px-3 py-2 text-sm" required>
+                    <textarea name="body" class="episode-editor" rows="12">{!! \App\Support\EpisodeHtml::sanitize((string) old('body', $episode->body)) !!}</textarea>
+                    <button class="bg-ink-900 text-white rounded-lg px-4 py-2 text-sm font-semibold">Simpan suntingan</button>
+                </form>
+            @else
+                <div class="episode-body leading-8 mt-4 text-[17px]">{!! \App\Support\EpisodeHtml::render($episode->body) !!}</div>
+            @endif
             <form method="POST" action="{{ route('console.editorial.decide', $episode) }}" class="mt-6 space-y-3 text-sm max-w-md">
                 @csrf
                 <textarea name="note" rows="3" class="w-full border border-ink-100 rounded-lg p-2 text-xs" placeholder="Catatan editorial">{{ $episode->editor_note }}</textarea>
@@ -49,3 +81,60 @@
     </div>
 </div>
 @endsection
+@push('scripts')
+@if (! empty($canEditManuscript))
+<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-lite.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-id-ID.min.js"></script>
+<script>
+(function () {
+    const uploadUrl = @json(route('console.editorial.image'));
+    const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    const textarea = document.querySelector('.episode-editor');
+    if (! textarea) {
+        return;
+    }
+    $(textarea).summernote({
+        lang: 'id-ID',
+        height: 280,
+        disableResizeEditor: true,
+        dialogsInBody: true,
+        toolbar: [
+            ['style', ['style']],
+            ['font', ['bold', 'italic', 'underline', 'strikethrough', 'clear']],
+            ['para', ['ul', 'ol', 'paragraph']],
+            ['insert', ['picture', 'link', 'hr']],
+            ['view', ['undo', 'redo', 'fullscreen']]
+        ],
+        callbacks: {
+            onImageUpload: function (files) {
+                const editor = $(this);
+                Array.from(files).forEach(function (file) {
+                    const data = new FormData();
+                    data.append('image', file);
+                    fetch(uploadUrl, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': csrf,
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: data
+                    }).then(function (response) {
+                        if (! response.ok) {
+                            throw new Error();
+                        }
+                        return response.json();
+                    }).then(function (json) {
+                        editor.summernote('insertImage', json.url);
+                    }).catch(function () {
+                        window.alert('Gagal mengunggah gambar. Gunakan JPG, PNG, WEBP, atau GIF maksimal 2 MB.');
+                    });
+                });
+            }
+        }
+    });
+})();
+</script>
+@endif
+@endpush

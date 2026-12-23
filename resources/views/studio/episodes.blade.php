@@ -4,6 +4,8 @@
 <style>
     .note-editor.note-frame, .note-editor { border-color:#E4E8F0; border-radius:.5rem; }
     .note-editable { min-height:280px; font-family:Georgia,serif; font-size:16px; line-height:1.75; }
+    .note-editable ul { list-style:disc; padding-left:1.35rem; }
+    .note-editable ol { list-style:decimal; padding-left:1.35rem; }
     .note-editable img { max-width:100%; height:auto; }
     .note-modal-footer { display:flex; gap:.5rem; justify-content:flex-end; }
 </style>
@@ -47,7 +49,12 @@
                         <div class="flex flex-wrap gap-3 justify-between">
                             <div>
                                 <b>Ep. {{ $episode->number }} — {{ $episode->title }}</b>
-                                <div class="text-xs text-ink-400 mt-0.5">{{ $episode->story?->title }} · {{ $episode->status->label() }}</div>
+                                <div class="text-xs text-ink-400 mt-0.5">
+                                    {{ $episode->story?->title }} · {{ $episode->status->label() }}
+                                    @if ($episode->editor)
+                                        · Editor {{ $episode->editor->name }}
+                                    @endif
+                                </div>
                                 @if ($episode->editor_note && $episode->status->value === 'revision')<div class="mt-1 text-xs bg-orange-50 text-orange-800 rounded p-2">{{ $episode->editor_note }}</div>@endif
                             </div>
                             <div class="text-right space-y-2">
@@ -55,6 +62,12 @@
                                     <form method="POST" action="{{ route('studio.episodes.submit', $episode) }}" class="space-y-2 max-w-xs ml-auto text-left">
                                         @csrf
                                         @include('partials.responsibility-checkbox', ['compact' => true])
+                                        <select name="editor_id" class="w-full border border-ink-100 rounded-lg px-2 py-1.5 text-xs">
+                                            <option value="">Pilih editor (opsional)</option>
+                                            @foreach ($editors as $editor)
+                                                <option value="{{ $editor->id }}" @selected((int) old('editor_id', $episode->editor_id) === $editor->id)>{{ $editor->name }}</option>
+                                            @endforeach
+                                        </select>
                                         <button class="text-xs font-semibold text-gold-600">Kirim ke editor</button>
                                     </form>
                                 @endif

@@ -11,6 +11,8 @@ class AuthorProfile extends Model
         'user_id',
         'pen_name',
         'bio',
+        'photo_path',
+        'province',
         'bank_name',
         'account_number',
         'account_holder',
@@ -28,6 +30,11 @@ class AuthorProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function photoUrl(): ?string
+    {
+        return filled($this->photo_path) ? asset($this->photo_path) : null;
     }
 
     public function maskedAccount(): string

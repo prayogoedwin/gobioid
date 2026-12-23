@@ -33,8 +33,8 @@ class GobioContentSeeder extends Seeder
             $categoryIds[$name] = $category->id;
         }
 
-        $raka = $this->writer('Raka Wijaya', 'raka@gobio.id', 'Menulis kisah para perantau dan pekerja yang membangun hidup dari nol.', 'raka@gobio.test');
-        $sekar = $this->writer('Sekar Ayuningtyas', 'sekar@gobio.id', 'Memoar keluarga dan perempuan-perempuan yang jarang tercatat sejarah.', 'sekar@gobio.test');
+        $raka = $this->writer('Raka Wijaya', 'raka@gobio.id', 'Menulis kisah para perantau dan pekerja yang membangun hidup dari nol.', 'Jawa Tengah', 'raka@gobio.test');
+        $sekar = $this->writer('Sekar Ayuningtyas', 'sekar@gobio.id', 'Memoar keluarga dan perempuan-perempuan yang jarang tercatat sejarah.', 'DI Yogyakarta', 'sekar@gobio.test');
 
         $rantau = Channel::query()->firstOrCreate(
             ['slug' => 'catatan-perantau'],
@@ -70,7 +70,7 @@ class GobioContentSeeder extends Seeder
         $this->story($kenang, $categoryIds['Tokoh Inspiratif'], 'Warung yang Menyekolahkan Tujuh Anak', 'Sebuah warung nasi di pinggir terminal dan seorang ibu yang mengubah uang receh menjadi tujuh ijazah.', 0, 3, false, '#C08A2E', '#4A2E08', 3, $body);
     }
 
-    private function writer(string $name, string $email, string $bio, ?string $previousEmail = null): User
+    private function writer(string $name, string $email, string $bio, string $province, ?string $previousEmail = null): User
     {
         if ($previousEmail !== null) {
             User::query()->where('email', $previousEmail)->update(['email' => $email]);
@@ -89,7 +89,14 @@ class GobioContentSeeder extends Seeder
         $accounts->provision($user);
         $accounts->activateWriter($user);
         $user->roles()->sync([Role::query()->where('name', GobioRoles::UMUM)->firstOrFail()->id]);
-        $user->authorProfile->update(['pen_name' => $name, 'bio' => $bio]);
+
+        $profile = $user->authorProfile;
+        $profile->pen_name = $name;
+        $profile->bio = $bio;
+        if (! filled($profile->province)) {
+            $profile->province = $province;
+        }
+        $profile->save();
 
         return $user;
     }

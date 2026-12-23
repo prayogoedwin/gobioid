@@ -47,4 +47,13 @@ class EpisodeHtmlTest extends TestCase
     {
         $this->assertSame('Halo dunia', EpisodeHtml::plainText('<p>Halo <strong>dunia</strong></p>'));
     }
+
+    public function test_lists_are_kept_when_sanitized(): void
+    {
+        $clean = EpisodeHtml::sanitize('<ul><li>Satu</li></ul><ol><li>Dua</li></ol>');
+
+        $this->assertStringContainsString('<ul>', $clean);
+        $this->assertStringContainsString('<ol>', $clean);
+        $this->assertStringContainsString('Satu', $clean);
+    }
 }

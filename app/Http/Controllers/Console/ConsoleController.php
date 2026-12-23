@@ -15,11 +15,13 @@ use App\Models\User;
 use App\Services\AppNotifier;
 use App\Services\AuditLogger;
 use App\Services\EarningsService;
+use App\Support\EpisodeHtml;
 use App\Support\GobioRoles;
 use App\Support\GobioTable;
 use App\Support\Money;
 use App\Support\QuerySearch;
 use App\Support\SiteConfig;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,14 +78,18 @@ class ConsoleController extends Controller
 
         if ($request->filled('episode')) {
             $episode = Episode::query()
-                ->with(['story.channel.user.authorProfile', 'responsibilityAcceptances'])
+                ->with(['story.channel.user.authorProfile', 'responsibilityAcceptances', 'editor:id,name'])
                 ->find($request->integer('episode'));
+
+            if ($episode && ! $this->canHandleEpisode($request->user(), $episode)) {
+                abort(403);
+            }
         }
 
-        $episodes = Episode::query()
+        $episodes = $this->editorialQueue($request->user())
             ->where('status', $status)
-            ->with(['story:id,title,channel_id', 'story.channel:id,name,user_id', 'story.channel.user:id,name'])
-            ->select('id', 'story_id', 'number', 'title', 'status', 'updated_at')
+            ->with(['story:id,title,channel_id', 'story.channel:id,name,user_id', 'story.channel.user:id,name', 'editor:id,name'])
+            ->select('id', 'story_id', 'editor_id', 'number', 'title', 'status', 'updated_at')
             ->when($like, function ($query) use ($like): void {
                 $query->where(function ($query) use ($like): void {
                     $query->where('title', 'like', $like)
@@ -100,13 +106,95 @@ class ConsoleController extends Controller
             'search' => $search,
             'episodes' => $episodes,
             'episode' => $episode,
-            'counts' => Episode::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'counts' => $this->editorialQueue($request->user())->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
+            'canEditManuscript' => $episode && $episode->status === EpisodeStatus::Submitted,
+        ]);
+    }
+
+    public function claimEpisode(Request $request, Episode $episode): RedirectResponse
+    {
+        $this->allows($request, 'manage-editorial');
+
+        if ($episode->status !== EpisodeStatus::Submitted) {
+            abort(403);
+        }
+
+        if ($episode->editor_id !== null && $episode->editor_id !== $request->user()->id && ! $this->canOverseeEditorial($request->user())) {
+            abort(403);
+        }
+
+        if ($episode->editor_id === null) {
+            $episode->editor_id = $request->user()->id;
+            $episode->save();
+            $this->audit->log($request->user(), 'Ambil naskah', Episode::class, $episode->id, null, $episode->title, null, $request);
+        }
+
+        return redirect()->route('console.editorial', ['status' => $episode->status->value, 'episode' => $episode->id])
+            ->with('status', 'Naskah diambil.');
+    }
+
+    public function updateManuscript(Request $request, Episode $episode): RedirectResponse
+    {
+        $this->allows($request, 'manage-editorial');
+        $this->assertCanHandleEpisode($request->user(), $episode);
+
+        if (! in_array($episode->status, [EpisodeStatus::Submitted, EpisodeStatus::Revision], true)) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'body' => ['required', 'string', 'max:200000'],
+        ]);
+
+        $body = EpisodeHtml::sanitize($validated['body']);
+
+        if (EpisodeHtml::plainText($body) === '') {
+            throw ValidationException::withMessages(['body' => 'Naskah tidak boleh kosong.']);
+        }
+
+        $before = $episode->title;
+        $episode->title = trim(strip_tags($validated['title']));
+        $episode->body = $body;
+        $episode->word_count = Episode::countWords($body);
+
+        if ($episode->editor_id === null) {
+            $episode->editor_id = $request->user()->id;
+        }
+
+        $episode->save();
+        $this->audit->log($request->user(), 'Edit naskah', Episode::class, $episode->id, $before, $episode->title, null, $request);
+
+        return redirect()->route('console.editorial', ['status' => $episode->status->value, 'episode' => $episode->id])
+            ->with('status', 'Naskah disimpan.');
+    }
+
+    public function uploadEpisodeImage(Request $request): JsonResponse
+    {
+        $this->allows($request, 'manage-editorial');
+
+        $request->validate([
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:2048'],
+        ]);
+
+        $directory = public_path('episode-images');
+
+        if (! is_dir($directory) && ! mkdir($directory, 0755, true) && ! is_dir($directory)) {
+            abort(500, 'Tidak bisa menyimpan gambar.');
+        }
+
+        $name = $request->file('image')->hashName();
+        $request->file('image')->move($directory, $name);
+
+        return response()->json([
+            'url' => '/episode-images/'.$name,
         ]);
     }
 
     public function decide(Request $request, Episode $episode): RedirectResponse
     {
         $this->allows($request, 'manage-editorial');
+        $this->assertCanHandleEpisode($request->user(), $episode);
 
         $validated = $request->validate([
             'decision' => ['required', Rule::in(['approve', 'revision', 'reject', 'takedown'])],
@@ -136,6 +224,10 @@ class ConsoleController extends Controller
 
         if ($validated['decision'] === 'revision' && $episode->status !== EpisodeStatus::Submitted && ! $fromLive) {
             abort(403);
+        }
+
+        if ($episode->editor_id === null) {
+            $episode->editor_id = $request->user()->id;
         }
 
         if ($validated['decision'] === 'revision') {
@@ -597,6 +689,51 @@ class ConsoleController extends Controller
     private function allows(Request $request, string $permission): void
     {
         if (! $request->user()?->hasPermission($permission)) {
+            abort(403);
+        }
+    }
+
+    private function canOverseeEditorial(?User $user): bool
+    {
+        return $user !== null && $user->hasAnyRole(
+            GobioRoles::SUPER_ADMIN,
+            GobioRoles::OWNER,
+            GobioRoles::ADMIN,
+        );
+    }
+
+    /**
+     * @return Builder<Episode>
+     */
+    private function editorialQueue(?User $user)
+    {
+        $query = Episode::query();
+
+        if ($this->canOverseeEditorial($user)) {
+            return $query;
+        }
+
+        return $query->where(function ($inner) use ($user): void {
+            $inner->whereNull('editor_id')->orWhere('editor_id', $user?->id);
+        });
+    }
+
+    private function canHandleEpisode(?User $user, Episode $episode): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        if ($this->canOverseeEditorial($user)) {
+            return true;
+        }
+
+        return $episode->editor_id === null || $episode->editor_id === $user->id;
+    }
+
+    private function assertCanHandleEpisode(?User $user, Episode $episode): void
+    {
+        if (! $this->canHandleEpisode($user, $episode)) {
             abort(403);
         }
     }

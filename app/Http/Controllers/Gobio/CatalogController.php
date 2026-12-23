@@ -134,6 +134,7 @@ class CatalogController extends Controller
             ->firstOrFail();
 
         $story->load(['channel.user.authorProfile', 'episodes' => fn ($query) => $query->visible()]);
+        $episode->load('editor:id,name');
         $unlocked = $this->access->canRead($request->user(), $story, $episode);
 
         if ($unlocked && $request->user()) {

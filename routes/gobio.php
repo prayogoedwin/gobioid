@@ -10,6 +10,7 @@ use App\Http\Controllers\Gobio\CheckoutController;
 use App\Http\Controllers\Gobio\ContactController;
 use App\Http\Controllers\Gobio\LibraryController;
 use App\Http\Controllers\Gobio\WalletController;
+use App\Http\Controllers\Gobio\WriterDirectoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RoleController;
@@ -20,6 +21,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [CatalogController::class, 'home'])->name('home');
 Route::get('/jelajah', [CatalogController::class, 'explore'])->name('explore');
+Route::get('/penulis', [WriterDirectoryController::class, 'index'])->name('writers.index');
+Route::get('/penulis/{user}', [WriterDirectoryController::class, 'show'])->whereNumber('user')->name('writers.show');
 Route::get('/kontak', [ContactController::class, 'show'])->name('contact');
 Route::post('/kontak', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 Route::get('/kanal/{channel}', [CatalogController::class, 'channel'])->name('channels.show');
@@ -43,7 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/notifikasi/{notification}', [NotificationController::class, 'read'])->name('notifications.read');
 
     Route::get('/dashboard', [StudioController::class, 'dashboard'])->name('dashboard');
-    Route::get('/penulis', [StudioController::class, 'dashboard'])->name('studio.dashboard');
+    Route::get('/studio', [StudioController::class, 'dashboard'])->name('studio.dashboard');
     Route::post('/penulis/aktifkan', [StudioController::class, 'activate'])->middleware('throttle:5,1')->name('studio.activate');
     Route::get('/penulis/profil', [StudioController::class, 'profile'])->name('studio.profile');
     Route::put('/penulis/profil', [StudioController::class, 'updateProfile'])->name('studio.profile.update');
@@ -77,7 +80,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'verified', 'role:'.implode(',', GobioRoles::staff())])->prefix('kelola')->name('console.')->group(function () {
     Route::get('/', [ConsoleController::class, 'dashboard'])->name('dashboard');
     Route::get('/editorial', [ConsoleController::class, 'editorial'])->name('editorial');
+    Route::post('/editorial/gambar', [ConsoleController::class, 'uploadEpisodeImage'])->middleware('throttle:30,1')->name('editorial.image');
     Route::post('/editorial/{episode}', [ConsoleController::class, 'decide'])->name('editorial.decide');
+    Route::post('/editorial/{episode}/ambil', [ConsoleController::class, 'claimEpisode'])->name('editorial.claim');
+    Route::put('/editorial/{episode}', [ConsoleController::class, 'updateManuscript'])->name('editorial.update');
     Route::get('/konten', [ConsoleController::class, 'content'])->name('content');
     Route::get('/konten/kanal/data', [ConsoleController::class, 'channelsData'])->name('content.channels');
     Route::get('/konten/serial/data', [ConsoleController::class, 'storiesData'])->name('content.stories');

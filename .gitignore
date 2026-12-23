@@ -7,6 +7,8 @@
 !/public/covers/.gitkeep
 /public/episode-images/*
 !/public/episode-images/.gitkeep
+/public/penulis-foto/*
+!/public/penulis-foto/.gitkeep
 /storage/*.key
 /storage/pail
 /vendor
