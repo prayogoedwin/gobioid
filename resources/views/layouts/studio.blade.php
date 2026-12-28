@@ -21,7 +21,7 @@
 <body class="bg-ink-50/50 text-ink-800 font-sans">
 <div class="flex min-h-screen">
     <aside class="w-60 shrink-0 bg-white border-r border-ink-100 hidden md:flex flex-col">
-        <a href="{{ route('home') }}" class="h-16 px-5 flex items-center gap-2 border-b border-ink-100"><img src="{{ asset('images/gobio-logo.png') }}" alt="Logo GOBIO Media Indonesia" class="h-10 w-10 object-contain"><span class="font-display text-xl font-bold">GOBIO</span><span class="text-[10px] font-semibold tracking-[.2em] text-gold-600">PENULIS</span></a>
+        <a href="{{ route('home') }}" class="h-16 px-5 flex items-center gap-2 border-b border-ink-100">@include('partials.logo', ['class' => 'h-12 w-12'])<span class="font-display text-xl font-bold">GOBIO</span><span class="text-[10px] font-semibold tracking-[.2em] text-gold-600">PENULIS</span></a>
         <nav class="p-3 space-y-1 text-sm flex-1">
             @foreach (['studio.dashboard' => 'Ringkasan', 'studio.profile' => 'Profil', 'studio.channels' => 'Kanal', 'studio.stories' => 'Serial', 'studio.episodes' => 'Episode', 'studio.earnings' => 'Pendapatan'] as $route => $label)
                 <a href="{{ route($route) }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs($route) ? 'bg-ink-900 text-white' : 'text-ink-600 hover:bg-ink-50' }}">{{ $label }}</a>

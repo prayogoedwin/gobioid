@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'GOBIO Story' }}</title>
     @include('partials.favicon')
+    @yield('meta')
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
@@ -46,7 +47,7 @@
     <header class="bg-paper/95 backdrop-blur border-b border-ink-100 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 h-16 flex items-center gap-6">
             <a href="{{ route('home') }}" class="flex items-center gap-2 shrink-0">
-                <img src="{{ asset('images/gobio-logo.png') }}" alt="Logo GOBIO Media Indonesia" class="h-11 w-11 object-contain">
+                @include('partials.logo', ['class' => 'h-14 w-14'])
                 <span class="hidden sm:flex items-baseline gap-1.5">
                     <span class="font-display text-2xl font-bold text-ink-900">GOBIO</span>
                     <span class="text-[10px] font-semibold tracking-[.2em] text-gold-600">STORY</span>
@@ -124,7 +125,7 @@
         <div class="max-w-7xl mx-auto px-4 py-10 grid md:grid-cols-4 gap-8 text-sm">
             <div>
                 <div class="flex items-center gap-2">
-                    <img src="{{ asset('images/gobio-logo.png') }}" alt="Logo GOBIO Media Indonesia" class="h-12 w-12 object-contain">
+                    @include('partials.logo', ['class' => 'h-16 w-16 bg-white rounded-xl p-1'])
                     <div class="font-display text-2xl text-white font-bold">GOBIO <span class="text-xs tracking-[.2em] text-gold-300 font-sans">STORY</span></div>
                 </div>
                 <p class="mt-2 text-xs leading-relaxed">Platform cerita nonfiksi berseri. Kisah nyata, ditulis bab demi bab.</p>

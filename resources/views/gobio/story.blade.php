@@ -1,4 +1,7 @@
 @extends('layouts.public')
+@section('meta')
+    @include('partials.share-meta', ['shareTitle' => $story->title, 'shareUrl' => route('stories.show', $story)])
+@endsection
 @section('content')
 <main class="max-w-6xl mx-auto px-4 py-8 pb-24">
     <div class="grid md:grid-cols-[240px_1fr] gap-8">
@@ -26,13 +29,14 @@
                 <span><b class="text-ink-800">{{ $story->free_episode_count }}</b> gratis</span>
                 <span><b class="text-ink-800">{{ number_format($story->reads_count, 0, ',', '.') }}</b> pembaca</span>
             </div>
-            <div class="flex gap-3 mt-5">
+            <div class="flex flex-wrap gap-3 mt-5">
                 @if ($story->episodes->first())
                     <a href="{{ route('stories.read', [$story, $progress ?: $story->episodes->first()->number]) }}" class="bg-ink-900 text-white px-5 py-2.5 rounded-full text-sm font-semibold">{{ $progress ? 'Lanjutkan Ep. '.$progress : 'Baca Episode 1' }}</a>
                 @endif
                 @auth
                     <form method="POST" action="{{ route('stories.bookmark', $story) }}">@csrf<button class="border border-ink-200 px-4 py-2.5 rounded-full text-sm font-semibold">{{ $bookmarked ? 'Tersimpan' : 'Simpan' }}</button></form>
                 @endauth
+                @include('partials.story-actions', ['shareTitle' => $story->title, 'shareUrl' => route('stories.show', $story)])
             </div>
             @if ($story->price > 0 && ! $owned && ! $subscribed)
                 <div class="grid sm:grid-cols-2 gap-3 mt-6 max-w-2xl">

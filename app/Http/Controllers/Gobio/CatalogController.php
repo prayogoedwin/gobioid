@@ -107,6 +107,7 @@ class CatalogController extends Controller
     {
         $this->ensurePublic($story);
         $story->load(['channel.user.authorProfile', 'category', 'episodes' => fn ($query) => $query->visible()]);
+        $story->loadCount('likes');
 
         if (! $request->session()->get('read_story_'.$story->id)) {
             $story->increment('reads_count');
@@ -127,6 +128,7 @@ class CatalogController extends Controller
             'story' => $story,
             'progress' => $progress,
             'bookmarked' => $bookmarked,
+            'liked' => $story->isLikedBy($request->user()),
             'owned' => $owned,
             'subscribed' => $this->access->subscribedToAuthor($request->user(), $story->channel->user_id),
         ]);
@@ -143,6 +145,7 @@ class CatalogController extends Controller
             ->firstOrFail();
 
         $story->load(['channel.user.authorProfile', 'episodes' => fn ($query) => $query->visible()]);
+        $story->loadCount('likes');
         $episode->load('editor:id,name');
         $unlocked = $this->access->canRead($request->user(), $story, $episode);
 
@@ -159,6 +162,7 @@ class CatalogController extends Controller
             'story' => $story,
             'episode' => $episode,
             'unlocked' => $unlocked,
+            'liked' => $story->isLikedBy($request->user()),
             'body' => $unlocked ? $episode->body : null,
             'total' => $total,
             'subscribed' => $this->access->subscribedToAuthor($request->user(), $story->channel->user_id),

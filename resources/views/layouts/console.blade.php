@@ -65,7 +65,7 @@
 @endphp
 <div class="flex min-h-screen">
     <aside class="w-64 shrink-0 bg-ink-900 text-ink-200 hidden md:flex flex-col">
-        <a href="{{ route('home') }}" class="h-16 px-5 flex items-center gap-2 border-b border-ink-800"><img src="{{ asset('images/gobio-logo.png') }}" alt="Logo GOBIO Media Indonesia" class="h-10 w-10 object-contain"><span class="font-display text-xl font-bold text-white">GOBIO</span><span class="text-[10px] font-semibold tracking-[.2em] text-gold-300">ADMIN</span></a>
+        <a href="{{ route('home') }}" class="h-16 px-5 flex items-center gap-2 border-b border-ink-800">@include('partials.logo', ['class' => 'h-12 w-12 bg-white rounded-lg p-0.5'])<span class="font-display text-xl font-bold text-white">GOBIO</span><span class="text-[10px] font-semibold tracking-[.2em] text-gold-300">ADMIN</span></a>
         <nav class="p-3 text-sm flex-1">
             @foreach ($menu as $group => $links)
                 @if ($links)

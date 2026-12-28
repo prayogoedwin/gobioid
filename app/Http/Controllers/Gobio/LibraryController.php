@@ -7,8 +7,10 @@ use App\Models\Bookmark;
 use App\Models\Purchase;
 use App\Models\ReadingProgress;
 use App\Models\Story;
+use App\Models\StoryLike;
 use App\Models\Subscription;
 use App\Services\WalletService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -57,6 +59,28 @@ class LibraryController extends Controller
             'tab' => $tab,
             'items' => $items,
         ]);
+    }
+
+    public function like(Request $request, Story $story): RedirectResponse|JsonResponse
+    {
+        if ($story->status !== 'published' || $story->channel?->status !== 'published') {
+            abort(404);
+        }
+
+        $liked = ! $story->likes()->where('user_id', $request->user()->id)->delete();
+
+        if ($liked) {
+            StoryLike::query()->createOrFirst([
+                'user_id' => $request->user()->id,
+                'story_id' => $story->id,
+            ]);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['liked' => $liked, 'count' => $story->likes()->count()]);
+        }
+
+        return back()->with('status', $liked ? 'Anda menyukai serial ini.' : 'Suka dibatalkan.');
     }
 
     public function bookmark(Request $request, Story $story): RedirectResponse

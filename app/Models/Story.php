@@ -69,6 +69,16 @@ class Story extends Model
         return $this->hasMany(Bookmark::class);
     }
 
+    public function likes(): HasMany
+    {
+        return $this->hasMany(StoryLike::class);
+    }
+
+    public function isLikedBy(?User $user): bool
+    {
+        return $user !== null && $this->likes()->where('user_id', $user->id)->exists();
+    }
+
     public function scopePublished($query)
     {
         return $query->where('status', 'published')

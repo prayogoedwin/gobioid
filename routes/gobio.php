@@ -70,6 +70,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/pustaka', [LibraryController::class, 'index'])->name('library.index');
     Route::post('/cerita/{story}/simpan', [LibraryController::class, 'bookmark'])->name('stories.bookmark');
+    Route::post('/cerita/{story}/suka', [LibraryController::class, 'like'])->middleware('throttle:30,1')->name('stories.like');
 
     Route::get('/cerita/{story}/beli', [CheckoutController::class, 'confirmStory'])->name('checkout.story');
     Route::post('/cerita/{story}/beli', [CheckoutController::class, 'buyStory'])->middleware('throttle:10,1')->name('checkout.story.store');

@@ -1,4 +1,11 @@
 @extends('layouts.public')
+@php
+    $shareTitle = $story->title.' · Episode '.$episode->number.': '.$episode->title;
+    $shareUrl = route('stories.read', [$story, $episode->number]);
+@endphp
+@section('meta')
+    @include('partials.share-meta', ['shareTitle' => $shareTitle, 'shareUrl' => $shareUrl])
+@endsection
 @section('content')
 <main class="bg-[#FFFDF8] min-h-screen pb-24">
     <div class="border-b border-ink-100 bg-white/80 sticky top-16 z-30">
@@ -35,7 +42,10 @@
                 @endguest
             </div>
         @endif
-        <div class="flex justify-between mt-12 pt-6 border-t border-ink-100 text-sm font-semibold">
+        <div class="flex justify-center mt-12">
+            @include('partials.story-actions', ['shareTitle' => $shareTitle, 'shareUrl' => $shareUrl])
+        </div>
+        <div class="flex justify-between mt-8 pt-6 border-t border-ink-100 text-sm font-semibold">
             @if ($episode->number > 1)
                 <a href="{{ route('stories.read', [$story, $episode->number - 1]) }}">Sebelumnya</a>
             @else
