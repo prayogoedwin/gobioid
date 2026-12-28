@@ -2,10 +2,10 @@
 @section('content')
 <main class="max-w-md mx-auto px-4 py-12 pb-24">
     <div class="bg-white rounded-2xl border border-ink-100 p-6">
-        <h1 class="font-display text-2xl font-semibold">{{ $type === 'channel' ? 'Langganan kanal' : 'Beli serial' }}</h1>
+        <h1 class="font-display text-2xl font-semibold">{{ $type === 'channel' ? 'Langganan penulis' : 'Beli serial' }}</h1>
         <p class="text-sm text-ink-500 mt-1">
             @if ($type === 'channel')
-                Kanal {{ $channel->name }} · {{ \App\Support\SiteConfig::subscriptionDays() }} hari
+                Semua tulisan {{ $channel->authorName() }} · {{ \App\Support\SiteConfig::subscriptionDays() }} hari
             @else
                 “{{ $story->title }}” · akses permanen
             @endif

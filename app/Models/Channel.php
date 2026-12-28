@@ -49,4 +49,20 @@ class Channel extends Model
     {
         return $query->where('status', 'published');
     }
+
+    /**
+     * Satu kanal per penulis: kanal terbit yang paling awal dibuat.
+     */
+    public function scopePublicPrimary($query)
+    {
+        return $query->whereIn('id', self::query()->published()->selectRaw('min(id)')->groupBy('user_id'));
+    }
+
+    /**
+     * Kanal yang mewakili penulis di halaman publik dan langganan.
+     */
+    public function resolvePublicPrimary(): self
+    {
+        return self::query()->publicPrimary()->where('user_id', $this->user_id)->first() ?? $this;
+    }
 }

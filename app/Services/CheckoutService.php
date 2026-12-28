@@ -76,13 +76,15 @@ class CheckoutService
             abort(404);
         }
 
+        $channel = $channel->resolvePublicPrimary();
+        $channel->loadMissing('user.authorProfile');
         $price = SiteConfig::subscriptionPrice();
         $days = SiteConfig::subscriptionDays();
 
         DB::transaction(function () use ($user, $channel, $price, $days): void {
             $current = Subscription::query()
                 ->where('user_id', $user->id)
-                ->where('channel_id', $channel->id)
+                ->whereIn('channel_id', Channel::query()->where('user_id', $channel->user_id)->select('id'))
                 ->lockForUpdate()
                 ->latest('ends_at')
                 ->first();
@@ -98,7 +100,7 @@ class CheckoutService
             $charged = $this->wallets->debit(
                 $user,
                 $price,
-                'Langganan kanal '.$channel->name,
+                'Langganan penulis '.$channel->authorName(),
                 'sub:'.$user->id.':'.$channel->id.':'.$ends->timestamp,
                 'channel:'.$channel->id,
             );

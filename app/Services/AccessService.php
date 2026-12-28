@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Channel;
 use App\Models\Episode;
 use App\Models\Purchase;
 use App\Models\Story;
@@ -24,11 +25,7 @@ class AccessService
             return true;
         }
 
-        return Subscription::query()
-            ->where('user_id', $user->id)
-            ->where('channel_id', $story->channel_id)
-            ->where('ends_at', '>', now())
-            ->exists();
+        return $this->subscribedToAuthor($user, $story->channel?->user_id);
     }
 
     public function ownsStory(?User $user, Story $story): bool
@@ -40,16 +37,25 @@ class AccessService
         return Purchase::query()->where('user_id', $user->id)->where('story_id', $story->id)->exists();
     }
 
-    public function subscribedTo(?User $user, int $channelId): bool
+    public function subscribedToAuthor(?User $user, ?int $authorId): bool
     {
-        if (! $user) {
-            return false;
+        return $this->activeSubscription($user, $authorId) !== null;
+    }
+
+    /**
+     * Langganan berlaku untuk semua tulisan penulis, di kanal mana pun langganan itu dibeli.
+     */
+    public function activeSubscription(?User $user, ?int $authorId): ?Subscription
+    {
+        if (! $user || ! $authorId) {
+            return null;
         }
 
         return Subscription::query()
             ->where('user_id', $user->id)
-            ->where('channel_id', $channelId)
+            ->whereIn('channel_id', Channel::query()->where('user_id', $authorId)->select('id'))
             ->where('ends_at', '>', now())
-            ->exists();
+            ->latest('ends_at')
+            ->first();
     }
 }

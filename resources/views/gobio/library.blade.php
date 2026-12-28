@@ -35,7 +35,7 @@
                 @forelse ($items as $subscription)
                     <div class="bg-white rounded-xl border border-ink-100 p-4 flex items-center gap-4">
                         <div class="flex-1">
-                            <div class="font-semibold">{{ $subscription->channel?->name }}</div>
+                            <div class="font-semibold">{{ $subscription->channel?->authorName() }}</div>
                             <div class="text-xs text-ink-400">sampai {{ $subscription->ends_at->translatedFormat('d M Y') }}</div>
                         </div>
                         <span class="text-xs font-semibold {{ $subscription->isActive() ? 'text-green-700' : 'text-ink-400' }}">{{ $subscription->isActive() ? 'Aktif' : 'Berakhir' }}</span>

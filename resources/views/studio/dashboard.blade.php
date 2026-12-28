@@ -2,7 +2,7 @@
 @section('content')
 <h1 class="font-display text-2xl font-semibold">Ringkasan</h1>
 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
-    @foreach ([['Pembaca', $reads], ['Pelanggan kanal', $subscribers], ['Serial', $stories], ['Siap dicairkan', \App\Support\Money::rp($available)]] as [$label, $value])
+    @foreach ([['Pembaca', $reads], ['Pelanggan', $subscribers], ['Serial', $stories], ['Siap dicairkan', \App\Support\Money::rp($available)]] as [$label, $value])
         <div class="bg-white rounded-xl border border-ink-100 p-5"><div class="text-xs text-ink-400">{{ $label }}</div><div class="font-display text-2xl font-semibold mt-1">{{ $value }}</div></div>
     @endforeach
 </div>

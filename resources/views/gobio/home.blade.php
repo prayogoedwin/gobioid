@@ -6,7 +6,7 @@
         <div class="lg:col-span-2">
             <p class="text-xs font-semibold tracking-[.2em] text-gold-600 mb-3">PRESTASI · TELADAN · MOTIVASI</p>
             <h1 class="font-display text-4xl md:text-5xl font-semibold leading-[1.1] text-ink-900">Kisah nyata, ditulis berseri. Dibaca bab demi bab.</h1>
-            <p class="mt-4 text-ink-500 leading-relaxed">Biografi, memoar, dan perjalanan hidup dari penulis nonfiksi. Baca episode gratis, berlangganan kanal, atau miliki serial selamanya.</p>
+            <p class="mt-4 text-ink-500 leading-relaxed">Biografi, memoar, dan perjalanan hidup dari penulis nonfiksi. Baca episode gratis, berlangganan penulis, atau miliki serial selamanya.</p>
             <div class="mt-6 flex gap-3">
                 <a href="{{ route('explore', absolute: false) }}" class="bg-ink-900 text-white px-5 py-3 rounded-full text-sm font-semibold">Mulai Menjelajah</a>
                 @auth
@@ -65,14 +65,14 @@
             @forelse ($channels as $channel)
                 <a href="{{ route('channels.show', $channel) }}" class="bg-white rounded-xl border border-ink-100 p-5 hover:shadow-md transition">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 rounded-full grid place-items-center text-white font-semibold" style="background:{{ $channel->color }}">{{ \Illuminate\Support\Str::of($channel->authorName())->explode(' ')->map(fn ($part) => \Illuminate\Support\Str::substr($part, 0, 1))->take(2)->implode('') }}</div>
+                        @include('partials.author-avatar', ['channel' => $channel, 'class' => 'w-12 h-12'])
                         <div>
                             <div class="font-semibold">{{ $channel->authorName() }}</div>
                             <div class="text-xs text-ink-400">Kanal {{ $channel->name }}</div>
                         </div>
                     </div>
                     <p class="text-sm text-ink-500 mt-3 line-clamp-2">{{ $channel->bio }}</p>
-                    <div class="text-xs text-ink-400 mt-3">{{ $channel->subscribers_count }} pelanggan · {{ $channel->published_stories_count }} serial</div>
+                    <div class="text-xs text-ink-400 mt-3">{{ (int) $channel->user?->subscribers_count }} pelanggan · {{ (int) $channel->user?->published_stories_count }} serial</div>
                 </a>
             @empty
                 <p class="text-sm text-ink-400">Belum ada penulis yang terbit.</p>

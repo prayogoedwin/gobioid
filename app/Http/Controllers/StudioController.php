@@ -24,6 +24,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -132,8 +133,11 @@ class StudioController extends Controller
     {
         $this->requireWriter($request);
 
+        $channels = $request->user()->channels()->withCount('stories')->orderBy('id')->get();
+
         return view('studio.channels', [
-            'channels' => $request->user()->channels()->withCount('stories')->latest()->paginate(QuerySearch::perPage())->withQueryString(),
+            'primary' => $channels->first(),
+            'limited' => $channels->slice(1),
         ]);
     }
 
@@ -147,14 +151,27 @@ class StudioController extends Controller
             'color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
-        $channel = Channel::query()->create([
-            'user_id' => $request->user()->id,
-            'name' => trim(strip_tags($validated['name'])),
-            'slug' => Channel::uniqueSlug($validated['name']),
-            'bio' => trim(strip_tags((string) ($validated['bio'] ?? ''))),
-            'color' => $validated['color'],
-            'status' => 'draft',
-        ]);
+        $channel = DB::transaction(function () use ($request, $validated): ?Channel {
+            $writer = User::query()->whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+
+            if ($writer->channels()->exists()) {
+                return null;
+            }
+
+            return Channel::query()->create([
+                'user_id' => $writer->id,
+                'name' => trim(strip_tags($validated['name'])),
+                'slug' => Channel::uniqueSlug($validated['name']),
+                'bio' => trim(strip_tags((string) ($validated['bio'] ?? ''))),
+                'color' => $validated['color'],
+                'status' => 'draft',
+            ]);
+        });
+
+        if (! $channel) {
+            return back()->withErrors(['name' => 'Setiap penulis hanya bisa memiliki satu kanal.']);
+        }
+
         $this->audit->log($request->user(), 'Buat kanal', Channel::class, $channel->id, null, $channel->name, null, $request);
 
         return back()->with('status', 'Kanal disimpan sebagai draf. Publikasikan setelah siap.');
@@ -164,6 +181,10 @@ class StudioController extends Controller
     {
         $this->requireWriter($request);
         $this->ownsChannel($request, $channel);
+
+        if (! $channel->is($request->user()->primaryChannel)) {
+            return back()->withErrors(['name' => 'Kanal ini dibatasi. Hanya kanal utama yang bisa diubah.']);
+        }
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
@@ -203,7 +224,7 @@ class StudioController extends Controller
         return view('studio.stories', [
             'stories' => $stories,
             'search' => $search,
-            'channels' => $request->user()->channels()->orderBy('name')->limit(100)->get(),
+            'primaryChannel' => $request->user()->primaryChannel,
             'categories' => Category::query()->orderBy('name')->get(),
             'prices' => SiteConfig::storyPrices(),
         ]);
@@ -212,8 +233,13 @@ class StudioController extends Controller
     public function storeStory(Request $request): RedirectResponse
     {
         $this->requireWriter($request);
+        $channel = $request->user()->primaryChannel;
+
+        if (! $channel) {
+            return redirect()->route('studio.channels')->withErrors(['name' => 'Buat kanal terlebih dahulu.']);
+        }
+
         $validated = $this->validateStory($request);
-        $channel = $request->user()->channels()->whereKey($validated['channel_id'])->firstOrFail();
 
         $story = Story::query()->create([
             'channel_id' => $channel->id,
@@ -237,10 +263,8 @@ class StudioController extends Controller
         $this->requireWriter($request);
         $this->ownsStory($request, $story);
         $validated = $this->validateStory($request, $story->id);
-        $channel = $request->user()->channels()->whereKey($validated['channel_id'])->firstOrFail();
 
         $story->update([
-            'channel_id' => $channel->id,
             'category_id' => $validated['category_id'],
             'title' => trim(strip_tags($validated['title'])),
             'slug' => Story::uniqueSlug($validated['title'], $story->id),
@@ -448,7 +472,6 @@ class StudioController extends Controller
         return $request->validate([
             'title' => ['required', 'string', 'max:140'],
             'synopsis' => ['required', 'string', 'max:2000'],
-            'channel_id' => ['required', 'integer'],
             'category_id' => ['required', 'exists:categories,id'],
             'price' => ['required', 'integer', Rule::in(array_merge([0], SiteConfig::storyPrices()))],
             'free_episode_count' => ['required', 'integer', 'min:0', 'max:100'],

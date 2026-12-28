@@ -8,7 +8,9 @@ use App\Models\Channel;
 use App\Models\Episode;
 use App\Models\ReadingProgress;
 use App\Models\Story;
+use App\Models\User;
 use App\Services\AccessService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -28,9 +30,8 @@ class CatalogController extends Controller
             'featured' => $featured,
             'latest' => (clone $stories)->latest()->take(5)->get(),
             'popular' => (clone $stories)->orderByDesc('reads_count')->take(5)->get(),
-            'channels' => Channel::query()->published()->with('user.authorProfile')->withCount([
-                'stories as published_stories_count' => fn ($query) => $query->where('status', 'published'),
-                'subscriptions as subscribers_count' => fn ($query) => $query->where('ends_at', '>', now()),
+            'channels' => Channel::query()->publicPrimary()->with([
+                'user' => fn ($query) => $query->with('authorProfile')->withCount(User::publicAuthorCounts()),
             ])->latest('updated_at')->take(4)->get(),
             'categories' => Category::query()->orderBy('name')->get(),
         ]);
@@ -71,26 +72,34 @@ class CatalogController extends Controller
         ]);
     }
 
-    public function channel(Channel $channel): View
+    public function channel(Channel $channel): View|RedirectResponse
     {
         if ($channel->status !== 'published') {
             abort(404);
         }
 
-        $channel->load(['user.authorProfile']);
-        $channel->loadCount([
-            'subscriptions as subscribers_count' => fn ($query) => $query->where('ends_at', '>', now()),
+        $primary = $channel->resolvePublicPrimary();
+
+        if (! $primary->is($channel)) {
+            return redirect()->route('channels.show', $primary);
+        }
+
+        $channel->load([
+            'user' => fn ($query) => $query->with('authorProfile')->withCount(User::publicAuthorCounts()),
         ]);
 
-        $stories = $channel->stories()->published()->with(['channel.user.authorProfile', 'category'])->withCount('episodes')->latest()->get();
+        $stories = Story::query()
+            ->published()
+            ->whereHas('channel', fn ($query) => $query->where('user_id', $channel->user_id))
+            ->with(['channel.user.authorProfile', 'category'])
+            ->withCount('episodes')
+            ->latest()
+            ->get();
 
         return view('gobio.channel', [
             'channel' => $channel,
             'stories' => $stories,
-            'subscribed' => $this->access->subscribedTo(auth()->user(), $channel->id),
-            'subscription' => auth()->user()
-                ? $channel->subscriptions()->where('user_id', auth()->id())->where('ends_at', '>', now())->latest('ends_at')->first()
-                : null,
+            'subscription' => $this->access->activeSubscription(auth()->user(), $channel->user_id),
         ]);
     }
 
@@ -119,7 +128,7 @@ class CatalogController extends Controller
             'progress' => $progress,
             'bookmarked' => $bookmarked,
             'owned' => $owned,
-            'subscribed' => $this->access->subscribedTo($request->user(), $story->channel_id),
+            'subscribed' => $this->access->subscribedToAuthor($request->user(), $story->channel->user_id),
         ]);
     }
 
@@ -152,7 +161,7 @@ class CatalogController extends Controller
             'unlocked' => $unlocked,
             'body' => $unlocked ? $episode->body : null,
             'total' => $total,
-            'subscribed' => $this->access->subscribedTo($request->user(), $story->channel_id),
+            'subscribed' => $this->access->subscribedToAuthor($request->user(), $story->channel->user_id),
             'owned' => $this->access->ownsStory($request->user(), $story),
         ]);
     }

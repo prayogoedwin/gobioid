@@ -8,9 +8,11 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -99,6 +101,39 @@ class User extends Authenticatable implements MustVerifyEmail
     public function channels(): HasMany
     {
         return $this->hasMany(Channel::class);
+    }
+
+    /**
+     * Kanal pertama penulis. Kanal lain yang telanjur dibuat tetap disimpan, tetapi dibatasi.
+     */
+    public function primaryChannel(): HasOne
+    {
+        return $this->hasOne(Channel::class)->oldestOfMany();
+    }
+
+    public function authoredStories(): HasManyThrough
+    {
+        return $this->hasManyThrough(Story::class, Channel::class);
+    }
+
+    public function receivedSubscriptions(): HasManyThrough
+    {
+        return $this->hasManyThrough(Subscription::class, Channel::class);
+    }
+
+    /**
+     * @return array<string, \Closure>
+     */
+    public static function publicAuthorCounts(): array
+    {
+        return [
+            'authoredStories as published_stories_count' => fn ($query) => $query
+                ->where('stories.status', 'published')
+                ->where('channels.status', 'published'),
+            'receivedSubscriptions as subscribers_count' => fn ($query) => $query
+                ->select(DB::raw('count(distinct subscriptions.user_id)'))
+                ->where('subscriptions.ends_at', '>', now()),
+        ];
     }
 
     public function payments(): HasMany

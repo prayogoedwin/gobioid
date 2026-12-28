@@ -50,10 +50,16 @@ class CheckoutController extends Controller
         return redirect()->route('stories.show', $story)->with('status', $message);
     }
 
-    public function confirmChannel(Request $request, Channel $channel): View
+    public function confirmChannel(Request $request, Channel $channel): View|RedirectResponse
     {
         if ($channel->status !== 'published') {
             abort(404);
+        }
+
+        $primary = $channel->resolvePublicPrimary();
+
+        if (! $primary->is($channel)) {
+            return redirect()->route('checkout.channel', $primary);
         }
 
         $wallet = $this->wallets->ensure($request->user());
@@ -80,7 +86,7 @@ class CheckoutController extends Controller
             return redirect()->route('wallet.index')->withErrors(['amount' => $exception->getMessage()]);
         }
 
-        return redirect()->route('channels.show', $channel)->with('status', $message);
+        return redirect()->route('channels.show', $channel->resolvePublicPrimary())->with('status', $message);
     }
 
     private function publicStory(Story $story): void

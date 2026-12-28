@@ -4,7 +4,7 @@
     @csrf @method('PUT')
     <div class="bg-white rounded-xl border border-ink-100 p-5 space-y-3">
         <div class="font-semibold">Harga & langganan</div>
-        <label class="block">Harga langganan kanal<input type="number" name="subscription_price" value="{{ $config['subscription_price'] }}" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
+        <label class="block">Harga langganan penulis<input type="number" name="subscription_price" value="{{ $config['subscription_price'] }}" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
         <label class="block">Periode (hari)<input type="number" name="subscription_days" value="{{ $config['subscription_days'] }}" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"></label>
         <label class="block">Pilihan harga serial<input name="story_prices" value="{{ $config['story_prices'] }}" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"><span class="text-[11px] text-ink-400">Pisahkan koma. 0 tetap boleh untuk serial gratis.</span></label>
     </div>

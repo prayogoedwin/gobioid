@@ -23,12 +23,12 @@
             <div class="font-read text-ink-800 leading-[1.85] mt-8 fade-lock max-h-64 overflow-hidden text-[19px]">{!! nl2br(e($episode->teaser()), false) !!}</div>
             <div class="mt-2 bg-white border border-gold-200 rounded-2xl p-6 text-center shadow-sm">
                 <h2 class="font-display text-2xl font-semibold mt-1">Episode premium</h2>
-                <p class="text-sm text-ink-500 mt-1">Lanjutkan membaca dengan langganan kanal atau membeli serial ini.</p>
+                <p class="text-sm text-ink-500 mt-1">Lanjutkan membaca dengan berlangganan penulis ini atau membeli serial ini.</p>
                 @guest
                     <a href="{{ route('login') }}" class="inline-block mt-4 bg-ink-900 text-white px-5 py-2.5 rounded-full text-sm font-semibold">Masuk untuk melanjutkan</a>
                 @else
                     <div class="grid sm:grid-cols-2 gap-3 mt-5 text-left">
-                        <a href="{{ route('checkout.channel', $story->channel) }}" class="border border-ink-100 rounded-xl p-4 hover:border-gold-400"><div class="text-xs text-ink-400 font-semibold">LANGGANAN KANAL</div><div class="font-display text-xl font-semibold">@rp(\App\Support\SiteConfig::subscriptionPrice())</div></a>
+                        <a href="{{ route('checkout.channel', $story->channel) }}" class="border border-ink-100 rounded-xl p-4 hover:border-gold-400"><div class="text-xs text-ink-400 font-semibold">LANGGANAN PENULIS</div><div class="font-display text-xl font-semibold">@rp(\App\Support\SiteConfig::subscriptionPrice())</div></a>
                         <a href="{{ route('checkout.story', $story) }}" class="border border-ink-100 rounded-xl p-4 hover:border-gold-400"><div class="text-xs text-ink-400 font-semibold">BELI SERIAL</div><div class="font-display text-xl font-semibold">@rp($story->price)</div></a>
                     </div>
                     <p class="text-xs text-ink-400 mt-3">Saldo Anda: @rp(auth()->user()->balance())</p>

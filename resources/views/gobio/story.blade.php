@@ -19,7 +19,7 @@
                 @if ($subscribed)<span class="bg-green-50 text-green-700 px-2 py-1 rounded font-semibold">VIA LANGGANAN</span>@endif
             </div>
             <h1 class="font-display text-4xl font-semibold mt-3">{{ $story->title }}</h1>
-            <p class="text-sm text-ink-500 mt-1">oleh <a href="{{ route('channels.show', $story->channel) }}" class="font-semibold text-ink-800 underline decoration-gold-300">{{ $story->channel->authorName() }}</a> · kanal {{ $story->channel->name }}</p>
+            <p class="text-sm text-ink-500 mt-1">oleh <a href="{{ route('channels.show', $story->channel) }}" class="font-semibold text-ink-800 underline decoration-gold-300">{{ $story->channel->authorName() }}</a></p>
             <p class="text-ink-600 mt-4 leading-relaxed max-w-2xl">{{ $story->synopsis }}</p>
             <div class="flex gap-6 mt-4 text-sm text-ink-500">
                 <span><b class="text-ink-800">{{ $story->episodes->count() }}</b> episode</span>
@@ -37,9 +37,9 @@
             @if ($story->price > 0 && ! $owned && ! $subscribed)
                 <div class="grid sm:grid-cols-2 gap-3 mt-6 max-w-2xl">
                     <div class="bg-white rounded-xl border border-ink-100 p-4">
-                        <div class="text-xs text-ink-400 font-semibold">LANGGANAN KANAL</div>
+                        <div class="text-xs text-ink-400 font-semibold">LANGGANAN PENULIS</div>
                         <div class="font-display text-2xl font-semibold mt-1">@rp(\App\Support\SiteConfig::subscriptionPrice())</div>
-                        <div class="text-xs text-ink-500">{{ \App\Support\SiteConfig::subscriptionDays() }} hari · semua serial premium {{ $story->channel->name }}</div>
+                        <div class="text-xs text-ink-500">{{ \App\Support\SiteConfig::subscriptionDays() }} hari · semua tulisan {{ $story->channel->authorName() }}, termasuk serial premium</div>
                         <a href="{{ auth()->check() ? route('checkout.channel', $story->channel) : route('login') }}" class="mt-3 block text-center bg-gold-400 text-ink-900 rounded-lg py-2 text-sm font-semibold">Berlangganan</a>
                     </div>
                     <div class="bg-white rounded-xl border border-ink-100 p-4">

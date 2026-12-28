@@ -7,14 +7,13 @@
         <button class="bg-ink-900 text-white rounded-lg px-4 text-sm font-semibold">Cari</button>
     </form>
 </div>
-@if ($channels->isEmpty())
+@if (! $primaryChannel)
     <p class="text-sm text-ink-500 mt-4">Buat kanal terlebih dahulu.</p>
 @else
 <form method="POST" action="{{ route('studio.stories.store') }}" enctype="multipart/form-data" class="bg-white rounded-xl border border-ink-100 p-5 mt-5 grid md:grid-cols-2 gap-3 text-sm">
     @csrf
     <input name="title" placeholder="Judul serial" class="border border-ink-100 rounded-lg px-3 py-2" required>
     <textarea name="synopsis" placeholder="Sinopsis" rows="3" class="md:col-span-2 border border-ink-100 rounded-lg px-3 py-2" required></textarea>
-    <select name="channel_id" class="border border-ink-100 rounded-lg px-3 py-2">@foreach ($channels as $channel)<option value="{{ $channel->id }}">{{ $channel->name }}</option>@endforeach</select>
     <select name="category_id" class="border border-ink-100 rounded-lg px-3 py-2">@foreach ($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select>
     <select name="price" class="border border-ink-100 rounded-lg px-3 py-2"><option value="0">Gratis</option>@foreach ($prices as $price)<option value="{{ $price }}">@rp($price)</option>@endforeach</select>
     <input name="free_episode_count" type="number" min="0" value="1" class="border border-ink-100 rounded-lg px-3 py-2" placeholder="Episode gratis">
@@ -38,7 +37,6 @@
             </div>
             <input name="title" value="{{ $story->title }}" class="border border-ink-100 rounded-lg px-3 py-2" required>
             <textarea name="synopsis" rows="3" class="md:col-span-2 border border-ink-100 rounded-lg px-3 py-2" required>{{ $story->synopsis }}</textarea>
-            <select name="channel_id" class="border border-ink-100 rounded-lg px-3 py-2">@foreach ($channels as $channel)<option value="{{ $channel->id }}" @selected($story->channel_id === $channel->id)>{{ $channel->name }}</option>@endforeach</select>
             <select name="category_id" class="border border-ink-100 rounded-lg px-3 py-2">@foreach ($categories as $category)<option value="{{ $category->id }}" @selected($story->category_id === $category->id)>{{ $category->name }}</option>@endforeach</select>
             <select name="price" class="border border-ink-100 rounded-lg px-3 py-2"><option value="0" @selected($story->price === 0)>Gratis</option>@foreach ($prices as $price)<option value="{{ $price }}" @selected($story->price === $price)>@rp($price)</option>@endforeach</select>
             <input name="free_episode_count" type="number" min="0" value="{{ $story->free_episode_count }}" class="border border-ink-100 rounded-lg px-3 py-2" placeholder="Episode gratis">

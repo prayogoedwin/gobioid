@@ -6,7 +6,7 @@
         <div class="bg-ink-900 text-white rounded-2xl p-6">
             <div class="text-xs text-ink-300 tracking-wider">SALDO RUPIAH</div>
             <div class="font-display text-4xl font-semibold mt-2">@rp(auth()->user()->balance())</div>
-            <p class="text-xs text-ink-300 mt-3">Saldo dipakai untuk langganan kanal dan pembelian serial. Isi saldo lewat Mayar.</p>
+            <p class="text-xs text-ink-300 mt-3">Saldo dipakai untuk langganan penulis dan pembelian serial. Isi saldo lewat Mayar.</p>
         </div>
         <div class="bg-white rounded-2xl border border-ink-100 p-6">
             @if ($mayarReady)
