@@ -26,7 +26,7 @@
             <p class="text-ink-600 mt-4 leading-relaxed max-w-2xl">{{ $story->synopsis }}</p>
             <div class="flex gap-6 mt-4 text-sm text-ink-500">
                 <span><b class="text-ink-800">{{ $story->episodes->count() }}</b> episode</span>
-                <span><b class="text-ink-800">{{ $story->free_episode_count }}</b> gratis</span>
+                <span><b class="text-ink-800">{{ $story->episodes->filter(fn ($episode) => $episode->isFree($story))->count() }}</b> gratis</span>
                 <span><b class="text-ink-800">{{ number_format($story->reads_count, 0, ',', '.') }}</b> pembaca</span>
             </div>
             <div class="flex flex-wrap gap-3 mt-5">

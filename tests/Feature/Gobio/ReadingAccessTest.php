@@ -9,6 +9,7 @@ use App\Models\Episode;
 use App\Models\Story;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Services\AccountProvisioner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -42,6 +43,43 @@ class ReadingAccessTest extends TestCase
             ->assertSee($secret);
 
         $this->assertSame(0, $reader->wallet()->first()->balance);
+    }
+
+    public function test_free_story_unlocks_every_episode(): void
+    {
+        $story = $this->story('ISI-EPISODE-DUA');
+        $story->update(['price' => 0]);
+
+        $this->get(route('stories.read', [$story, 2]))->assertOk()->assertSee('ISI-EPISODE-DUA');
+        $this->get(route('stories.show', $story))
+            ->assertOk()
+            ->assertSee('<b class="text-ink-800">2</b> gratis', false)
+            ->assertDontSee('TERKUNCI');
+    }
+
+    public function test_story_page_counts_only_episodes_that_are_actually_free(): void
+    {
+        $story = $this->story('ISI-EPISODE-DUA');
+
+        $this->get(route('stories.show', $story))
+            ->assertSee('<b class="text-ink-800">1</b> gratis', false)
+            ->assertSee('TERKUNCI');
+
+        $story->update(['free_episode_count' => 8]);
+
+        $this->get(route('stories.show', $story))
+            ->assertSee('<b class="text-ink-800">2</b> gratis', false)
+            ->assertDontSee('TERKUNCI');
+    }
+
+    public function test_writer_sees_labelled_free_episode_setting(): void
+    {
+        $story = $this->story('ISI-EPISODE-DUA');
+        $writer = $story->channel->user;
+        app(AccountProvisioner::class)->activateWriter($writer);
+
+        $this->actingAs($writer)->get(route('studio.stories'))->assertOk()->assertSee('Jumlah episode gratis');
+        $this->actingAs($writer)->get(route('studio.episodes'))->assertOk()->assertSee('Ikuti pengaturan serial');
     }
 
     private function story(string $secret): Story

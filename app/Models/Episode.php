@@ -53,7 +53,7 @@ class Episode extends Model
 
     public function isFree(Story $story): bool
     {
-        return $this->access === 'free' || $this->number <= $story->free_episode_count;
+        return $story->isFree() || $this->access === 'free' || $this->number <= $story->free_episode_count;
     }
 
     public function isVisible(): bool

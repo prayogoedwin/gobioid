@@ -15,8 +15,7 @@
     <input name="title" placeholder="Judul serial" class="border border-ink-100 rounded-lg px-3 py-2" required>
     <textarea name="synopsis" placeholder="Sinopsis" rows="3" class="md:col-span-2 border border-ink-100 rounded-lg px-3 py-2" required></textarea>
     <select name="category_id" class="border border-ink-100 rounded-lg px-3 py-2">@foreach ($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select>
-    <select name="price" class="border border-ink-100 rounded-lg px-3 py-2"><option value="0">Gratis</option>@foreach ($prices as $price)<option value="{{ $price }}">@rp($price)</option>@endforeach</select>
-    <input name="free_episode_count" type="number" min="0" value="1" class="border border-ink-100 rounded-lg px-3 py-2" placeholder="Episode gratis">
+    @include('partials.story-access-fields')
     @include('partials.cover-fields')
     <button class="bg-ink-900 text-white rounded-lg px-4 py-2 font-semibold">Simpan draf</button>
 </form>
@@ -38,8 +37,7 @@
             <input name="title" value="{{ $story->title }}" class="border border-ink-100 rounded-lg px-3 py-2" required>
             <textarea name="synopsis" rows="3" class="md:col-span-2 border border-ink-100 rounded-lg px-3 py-2" required>{{ $story->synopsis }}</textarea>
             <select name="category_id" class="border border-ink-100 rounded-lg px-3 py-2">@foreach ($categories as $category)<option value="{{ $category->id }}" @selected($story->category_id === $category->id)>{{ $category->name }}</option>@endforeach</select>
-            <select name="price" class="border border-ink-100 rounded-lg px-3 py-2"><option value="0" @selected($story->price === 0)>Gratis</option>@foreach ($prices as $price)<option value="{{ $price }}" @selected($story->price === $price)>@rp($price)</option>@endforeach</select>
-            <input name="free_episode_count" type="number" min="0" value="{{ $story->free_episode_count }}" class="border border-ink-100 rounded-lg px-3 py-2" placeholder="Episode gratis">
+            @include('partials.story-access-fields', ['story' => $story])
             @include('partials.cover-fields', ['story' => $story])
             <div class="md:col-span-2 flex items-center justify-between gap-3">
                 <p class="text-xs text-ink-400">Serial tampil di beranda jika status Terbit dan kanal juga terbit. Menerbitkan serial akan menerbitkan kanal draf.</p>

@@ -22,7 +22,7 @@
         <textarea name="body" class="episode-editor" rows="12">{!! \App\Support\EpisodeHtml::sanitize((string) old('body')) !!}</textarea>
         <p class="text-xs text-ink-400 mt-2">Tata tulisan seperti di pengolah kata. Gambar bisa diunggah dari komputer atau ditempel lewat tautan. HTML berbahaya dibersihkan otomatis.</p>
     </div>
-    <select name="access" class="border border-ink-100 rounded-lg px-3 py-2"><option value="premium" @selected(old('access') === 'premium')>Premium</option><option value="free" @selected(old('access') === 'free')>Gratis</option></select>
+    <label class="block">Akses episode<select name="access" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"><option value="premium" @selected(old('access') === 'premium')>Ikuti pengaturan serial</option><option value="free" @selected(old('access') === 'free')>Selalu gratis</option></select><span class="block text-xs text-ink-400 mt-1">"Selalu gratis" membuka episode ini walaupun di luar jumlah episode gratis serial.</span></label>
     <input name="scheduled_at" type="datetime-local" value="{{ old('scheduled_at') }}" class="border border-ink-100 rounded-lg px-3 py-2">
     <button class="bg-ink-900 text-white rounded-lg px-4 py-2 font-semibold">Simpan draf</button>
 </form>
@@ -84,7 +84,7 @@
                                     <div class="md:col-span-2">
                                         <textarea name="body" class="episode-editor" rows="12">{!! \App\Support\EpisodeHtml::sanitize((string) old('body', $episode->body)) !!}</textarea>
                                     </div>
-                                    <select name="access" class="border border-ink-100 rounded-lg px-3 py-2"><option value="premium" @selected(old('access', $episode->access) === 'premium')>Premium</option><option value="free" @selected(old('access', $episode->access) === 'free')>Gratis</option></select>
+                                    <label class="block">Akses episode<select name="access" class="mt-1 w-full border border-ink-100 rounded-lg px-3 py-2"><option value="premium" @selected(old('access', $episode->access) === 'premium')>Ikuti pengaturan serial</option><option value="free" @selected(old('access', $episode->access) === 'free')>Selalu gratis</option></select><span class="block text-xs text-ink-400 mt-1">"Selalu gratis" membuka episode ini walaupun di luar jumlah episode gratis serial.</span></label>
                                     <input name="scheduled_at" type="datetime-local" value="{{ old('scheduled_at', optional($episode->scheduled_at)->format('Y-m-d\TH:i')) }}" class="border border-ink-100 rounded-lg px-3 py-2">
                                     <button class="bg-ink-900 text-white rounded-lg px-4 py-2 font-semibold">Simpan draf</button>
                                 </form>
