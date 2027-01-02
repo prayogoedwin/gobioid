@@ -11,9 +11,9 @@ class MayarWebhookController extends Controller
 {
     public function __invoke(Request $request, MayarWebhookHandler $handler, ?string $token = null): JsonResponse
     {
-        $presented = $token ?: $handler->tokenFromRequest($request);
+        $presented = $token ? [$token] : $handler->tokensFromRequest($request);
 
-        if (! $handler->authorized($presented)) {
+        if (! collect($presented)->contains(fn (string $candidate): bool => $handler->authorized($candidate))) {
             abort(404);
         }
 

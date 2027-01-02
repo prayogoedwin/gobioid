@@ -16,7 +16,10 @@ class MayarWebhookHandler
         private WalletService $wallets,
     ) {}
 
-    public function tokenFromRequest(Request $request): string
+    /**
+     * @return list<string>
+     */
+    public function tokensFromRequest(Request $request): array
     {
         $candidates = [
             $request->header('x-callback-token'),
@@ -38,13 +41,10 @@ class MayarWebhookHandler
             }
         }
 
-        foreach ($candidates as $candidate) {
-            if (is_string($candidate) && $candidate !== '') {
-                return $candidate;
-            }
-        }
-
-        return '';
+        return array_values(array_filter(
+            $candidates,
+            fn ($candidate): bool => is_string($candidate) && $candidate !== '',
+        ));
     }
 
     public function authorized(?string $presented): bool

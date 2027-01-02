@@ -32,7 +32,7 @@ Route::get('/cerita/{story}/baca/{number}', [CatalogController::class, 'read'])
     ->name('stories.read');
 
 Route::post('/webhooks/mayar/{token}', MayarWebhookController::class)
-    ->where('token', '[A-Za-z0-9]{32,80}')
+    ->where('token', '[A-Za-z0-9_-]{32,255}')
     ->middleware('throttle:60,1')
     ->name('webhooks.mayar.secret');
 

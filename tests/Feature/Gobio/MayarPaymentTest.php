@@ -8,6 +8,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Services\Mayar\MayarClient;
 use App\Support\GobioRoles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -68,6 +69,15 @@ class MayarPaymentTest extends TestCase
         $this->assertSame('paid', $payment->fresh()->status);
     }
 
+    public function test_mayar_checkout_links_on_myr_id_are_trusted(): void
+    {
+        $mayar = app(MayarClient::class);
+
+        $this->assertTrue($mayar->isTrustedCheckoutUrl('https://gobio.myr.id/invoices/abc'));
+        $this->assertFalse($mayar->isTrustedCheckoutUrl('https://myr.id.example.com/invoices/abc'));
+        $this->assertFalse($mayar->isTrustedCheckoutUrl('http://gobio.myr.id/invoices/abc'));
+    }
+
     public function test_only_super_admin_can_open_mayar_settings_and_the_api_key_is_not_rendered(): void
     {
         $mayar = Permission::query()->create(['name' => 'manage-mayar']);
@@ -95,5 +105,25 @@ class MayarPaymentTest extends TestCase
             ->get(route('console.mayar'))
             ->assertOk()
             ->assertDontSee('kunci-mayar-sangat-rahasia');
+
+        $apiKey = str_repeat('a', 600);
+        $webToken = str_repeat('b', 128);
+
+        $this->actingAs($adminUser)
+            ->put(route('console.mayar.update'), [
+                'environment' => 'production',
+                'api_key' => $apiKey,
+                'webhook_token' => $webToken,
+                'is_enabled' => '1',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($apiKey, MayarSetting::current()->api_key);
+
+        $this->postJson(route('webhooks.mayar.secret', ['token' => $webToken]), ['event' => 'testing'])
+            ->assertOk();
+
+        $this->postJson(route('webhooks.mayar', ['token' => $webToken]), ['event' => 'testing'], ['x-callback-token' => 'lain'])
+            ->assertOk();
     }
 }

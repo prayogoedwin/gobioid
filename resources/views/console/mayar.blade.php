@@ -7,10 +7,10 @@
     </div>
     <ol class="text-xs text-ink-500 list-decimal pl-4 space-y-1">
         <li>Akun uji: web.mayar.io. Produksi: mayar.id.</li>
-        <li>Salin API key dari dashboard Mayar ke kolom di bawah.</li>
-        <li>Daftarkan URL webhook di Integration → Webhook.</li>
-        <li>Jika Mayar mengirim token callback, tempel token itu. Jika tidak, pakai URL rahasia yang dibuat di sini.</li>
-        <li>Aktifkan, lalu uji koneksi.</li>
+        <li>Buat API key dengan akses Read &amp; Write di dashboard Mayar (Integration → API Keys), lalu tempel di bawah.</li>
+        <li>Tempel Web Token dari Mayar di kolom token webhook, atau kosongkan agar dibuat otomatis.</li>
+        <li>Aktifkan pembayaran, simpan, lalu uji koneksi.</li>
+        <li>Daftarkan URL rahasia di Mayar (Integration → Webhook), lalu klik Test URL.</li>
     </ol>
     <form method="POST" action="{{ route('console.mayar.update') }}" class="space-y-3">
         @csrf @method('PUT')

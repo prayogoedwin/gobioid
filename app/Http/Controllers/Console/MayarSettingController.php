@@ -40,8 +40,8 @@ class MayarSettingController extends Controller
 
         $validated = $request->validate([
             'environment' => ['required', Rule::in(['sandbox', 'production'])],
-            'api_key' => ['nullable', 'string', 'max:255'],
-            'webhook_token' => ['nullable', 'string', 'max:80'],
+            'api_key' => ['nullable', 'string', 'max:4096'],
+            'webhook_token' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{32,255}$/'],
             'rotate_token' => ['nullable', 'boolean'],
             'is_enabled' => ['nullable', 'boolean'],
         ]);
@@ -66,7 +66,7 @@ class MayarSettingController extends Controller
         if ($enabled && (! $setting->hasApiKey() || ! $setting->hasWebhookToken())) {
             return back()->withErrors([
                 'is_enabled' => 'Isi API key dan token webhook sebelum mengaktifkan Mayar.',
-            ])->withInput();
+            ])->withInput($request->except(['api_key', 'webhook_token']));
         }
 
         $setting->is_enabled = $enabled;

@@ -21,7 +21,7 @@ class MayarClient
             return false;
         }
 
-        foreach (['mayar.id', 'mayar.io'] as $suffix) {
+        foreach (['mayar.id', 'myr.id', 'mayar.io'] as $suffix) {
             if ($host === $suffix || str_ends_with($host, '.'.$suffix)) {
                 return true;
             }
@@ -142,7 +142,7 @@ class MayarClient
                 ->timeout(15)
                 ->connectTimeout(5)
                 ->baseUrl($setting->baseUrl())
-                ->get('/invoices', ['page' => 1, 'pageSize' => 1]);
+                ->get('/invoices', ['limit' => 1]);
         } catch (ConnectionException) {
             return false;
         }
